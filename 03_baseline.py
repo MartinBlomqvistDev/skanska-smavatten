@@ -1,0 +1,100 @@
+"""Runs the rule-based baseline on one economic map sheet.
+
+Writes every candidate with its features (candidates.csv), the accepted detections
+(detections.geojson), a summary per size class (summary.json) and optional contact sheets.
+
+Usage:
+    python 03_baseline.py 2D9h --config config/baseline.yaml --chips 60
+"""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+from lost_landscape.baseline import MARGIN_M, BaselineConfig, Candidate, detect, size_class, write_chips
+from lost_landscape.geo import sheet_bbox_sweref
+from lost_landscape.imagery import load_window
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sheet")
+    parser.add_argument("--config", type=Path, default=Path("config/baseline.yaml"))
+    parser.add_argument("--tif-dir", type=Path, default=Path("data/lund1940/tif"))
+    parser.add_argument("--out", type=Path, default=Path("out/baseline"))
+    parser.add_argument("--chips", type=int, default=0, help="chips per contact sheet, 0 for none")
+    parser.add_argument("--seed", type=int, default=20261211)
+    args = parser.parse_args()
+
+    cfg = BaselineConfig(**yaml.safe_load(args.config.read_text(encoding="utf-8")))
+    out = args.out / args.sheet
+    out.mkdir(parents=True, exist_ok=True)
+
+    img, transform = load_window(args.tif_dir, sheet_bbox_sweref(args.sheet, margin_m=MARGIN_M))
+    candidates, labels, noise = detect(img, transform, args.sheet, cfg)
+    inside = [c for c in candidates if c.inside_sheet]
+    accepted = [c for c in inside if c.accepted]
+
+    with (out / "candidates.csv").open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(Candidate.model_fields))
+        writer.writeheader()
+        for c in inside:
+            writer.writerow(c.model_dump())
+
+    features = [
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [c.easting, c.northing]},
+            "properties": c.model_dump(exclude={"easting", "northing"}),
+        }
+        for c in accepted
+    ]
+    (out / "detections.geojson").write_text(
+        json.dumps(
+            {"type": "FeatureCollection", "crs": {"type": "name", "properties": {"name": "EPSG:3006"}}, "features": features}
+        ),
+        encoding="utf-8",
+    )
+
+    by_class: dict[str, list[float]] = {}
+    for c in accepted:
+        by_class.setdefault(size_class(c.area_m2), []).append(c.area_m2)
+    summary = {
+        "sheet": args.sheet,
+        "config": cfg.model_dump(),
+        "noise_sigma": noise,
+        "candidates_inside": len(inside),
+        "accepted": len(accepted),
+        "accepted_area_m2": round(sum(c.area_m2 for c in accepted)),
+        "by_size_class": {k: {"count": len(v), "area_m2": round(sum(v))} for k, v in sorted(by_class.items())},
+        "rejections": {},
+    }
+    for c in inside:
+        for reason in filter(None, c.reasons.split(";")):
+            summary["rejections"][reason] = summary["rejections"].get(reason, 0) + 1
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(
+        json.dumps(
+            {
+                k: summary[k]
+                for k in ("sheet", "candidates_inside", "accepted", "accepted_area_m2", "by_size_class", "rejections")
+            },
+            ensure_ascii=False,
+        )
+    )
+
+    if args.chips:
+        rng = np.random.default_rng(args.seed)
+        acc = sorted(accepted, key=lambda c: -c.area_m2)[: args.chips]
+        write_chips(out / "chips_accepted.png", img, transform, labels, acc, size=120, per_row=8)
+        near = [c for c in inside if not c.accepted and c.area_m2 >= cfg.min_area_m2 and len(c.reasons.split(";")) == 1]
+        pick = rng.choice(len(near), size=min(args.chips, len(near)), replace=False) if near else []
+        write_chips(out / "chips_near_miss.png", img, transform, labels, [near[i] for i in pick])
+
+
+if __name__ == "__main__":
+    main()

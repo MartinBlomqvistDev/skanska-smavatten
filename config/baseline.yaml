@@ -1,0 +1,14 @@
+# Baseline parameters. Chosen on sheet 2D9h only (docs/baseline_protocol.md).
+background_sigma_m: 30      # Gaussian background; objects much larger than this fade into it
+dark_k: 4.0                 # candidate pixels are darker than background by k robust sigmas
+texture_window_m: 5         # window for local standard deviation
+min_area_m2: 25
+max_area_m2: 500000
+min_solidity: 0.75
+min_circularity: 0.30       # 4 pi A / P^2
+max_elongation: 4.0         # major / minor axis
+min_contrast: 0.0           # grey-level step from surroundings (2-6 m out) to object; set after inspection
+max_texture: 99.0           # mean local std inside the object, grey levels; set after inspection
+min_edge: 0.0               # boundary gradient relative to the window median gradient; set after inspection
+min_surround_grey: 180.0      # mean grey level 3-15 m around the object; set after inspection
+max_surround_texture: 8.0  # mean local std 3-15 m around the object; set after inspection
