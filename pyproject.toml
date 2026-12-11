@@ -2,6 +2,7 @@
 name = "lost-landscape"
 version = "0.1.0"
 description = "Small waters in Skåne's historical aerial photographs, measured against a 2005 hand count"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "affine>=2.4",
