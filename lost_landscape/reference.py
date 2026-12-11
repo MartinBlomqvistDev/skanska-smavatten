@@ -1,0 +1,123 @@
+"""Extracts pond positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
+
+The figure draws one 5 x 5 km panel per square. Each small water is a marker glyph placed as
+text in the font ESRIDefaultMarker: '#*' for the 1940s, '!(' for the 1980s and '")' for the
+2000s. Panel frames are found in a high-resolution rendering; glyph centres are mapped linearly
+to the RT90 sheet. Position accuracy is limited by the print: one point is about 33 m.
+"""
+
+import csv
+from pathlib import Path
+
+import numpy as np
+import pymupdf
+
+from lost_landscape.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+
+MARKER_FONT = "ESRIDefaultMarker"
+# Each symbol is two overlaid glyphs; one of each pair identifies the epoch.
+MARKERS = {"*": "1940", "(": "1980", ")": "2000"}
+DPI = 600
+
+
+def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, float, float, float]:
+    """Returns the panel frame (x0, y0, x1, y1) in points; the label sits right of the frame's top."""
+    clip = pymupdf.Rect(label_bbox.x0 - 175, label_bbox.y0 - 15, label_bbox.x0 + 2, label_bbox.y0 + 165)
+    scale = DPI / 72
+    pix = page.get_pixmap(dpi=DPI, clip=clip, colorspace=pymupdf.csGRAY)
+    img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width) < 100
+    cols = np.flatnonzero(img.mean(axis=0) > 0.5)
+    rows = np.flatnonzero(img.mean(axis=1) > 0.5)
+
+    def runs(idx: np.ndarray) -> list[float]:
+        groups = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+        return [float(g.mean()) for g in groups if len(g)]
+
+    xs, ys = runs(cols), runs(rows)
+    if len(xs) < 2 or len(ys) < 2:
+        raise RuntimeError(f"No frame found near {label_bbox}")
+    x0, x1 = clip.x0 + xs[0] / scale, clip.x0 + xs[-1] / scale
+    # Panels may touch the one above; the frame's top line is level with the label's top.
+    top = min((clip.y0 + y / scale for y in ys), key=lambda y: abs(y - label_bbox.y0))
+    bottom = min((clip.y0 + y / scale for y in ys), key=lambda y: abs((y - top) - (x1 - x0)))
+    return x0, top, x1, bottom
+
+
+def extract(pdf: Path) -> list[dict]:
+    """Returns one row per marker: sheet, epoch, page, position on the page and in SWEREF 99 TM."""
+    doc = pymupdf.open(pdf)
+    rows: list[dict] = []
+    for page in doc:
+        words = page.get_text("words")
+        labels = [
+            w
+            for w in words
+            if len(w[4]) == 4 and w[4][0].isdigit() and w[4][2].isdigit() and w[4][1] in "CDE" and w[4][3].isalpha()
+        ]
+        if not labels:
+            continue
+        raw = page.get_text("rawdict")
+        glyphs = []
+        for block in raw["blocks"]:
+            for line in block.get("lines", []):
+                for span in line["spans"]:
+                    if span["font"] != MARKER_FONT:
+                        continue
+                    for ch in span["chars"]:
+                        if ch["c"] in MARKERS:
+                            x0, y0, x1, y1 = ch["bbox"]
+                            glyphs.append(((x0 + x1) / 2, (y0 + y1) / 2, MARKERS[ch["c"]]))
+        for w in labels:
+            code = w[4]
+            try:
+                fx0, fy0, fx1, fy1 = find_frame(page, pymupdf.Rect(w[:4]))
+            except RuntimeError:
+                continue  # a sheet code in body text or a table, not a panel label
+            if not 120 < fx1 - fx0 < 160 or abs((fy1 - fy0) - (fx1 - fx0)) > 2:
+                continue  # not a square map panel
+            west, south, east, north = sheet_bounds_rt90(code)
+            for gx, gy, epoch in glyphs:
+                if not (fx0 - 1 <= gx <= fx1 + 1 and fy0 - 1 <= gy <= fy1 + 1):
+                    continue
+                e_rt = west + (gx - fx0) / (fx1 - fx0) * (east - west)
+                n_rt = north - (gy - fy0) / (fy1 - fy0) * (north - south)
+                e_sw, n_sw = transform(e_rt, n_rt, RT90, SWEREF99TM)
+                rows.append(
+                    {
+                        "sheet": code,
+                        "epoch": epoch,
+                        "page": page.number + 1,
+                        "x_pt": round(gx, 2),
+                        "y_pt": round(gy, 2),
+                        "easting": round(e_sw, 1),
+                        "northing": round(n_sw, 1),
+                    }
+                )
+    return rows
+
+
+# Printed points sit off Lund's photographs by a constant amount, fixed on sheet 2D9h
+# (docs/baseline_protocol.md) and confirmed on 3D4g and 3D6i.
+OFFSET_M = (15.0, -44.0)
+
+
+def load_points(points_csv: Path, sheet: str, epoch: str, apply_offset: bool = True) -> np.ndarray:
+    """Reference points of one sheet and epoch as an (n, 2) array of SWEREF 99 TM coordinates."""
+    with points_csv.open(encoding="utf-8") as fh:
+        pts = np.array(
+            [
+                (float(r["easting"]), float(r["northing"]))
+                for r in csv.DictReader(fh)
+                if r["sheet"] == sheet and r["epoch"] == epoch
+            ]
+        ).reshape(-1, 2)
+    return pts + np.array(OFFSET_M) if apply_offset else pts
+
+
+def write_points(rows: list[dict], path: Path) -> None:
+    """Writes extracted rows as CSV."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
