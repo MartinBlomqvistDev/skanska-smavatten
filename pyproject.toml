@@ -1,0 +1,38 @@
+[project]
+name = "lost-landscape"
+version = "0.1.0"
+description = "Small waters in Skåne's historical aerial photographs, measured against a 2005 hand count"
+requires-python = ">=3.12"
+dependencies = [
+    "affine>=2.4",
+    "numpy>=2.0",
+    "pillow>=10.0",
+    "pydantic>=2.7",
+    "pymupdf>=1.24",
+    "pyproj>=3.6",
+    "pyyaml>=6.0",
+    "rasterio>=1.4",
+    "scikit-image>=0.24",
+    "scipy>=1.13",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lost_landscape"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 125
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

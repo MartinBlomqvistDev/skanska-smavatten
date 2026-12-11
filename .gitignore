@@ -1,0 +1,13 @@
+# Data, outputs and working notes stay local
+data/
+out/
+underlag/
+UTREDNING_*.md
+
+# Environment
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
