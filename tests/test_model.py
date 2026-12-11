@@ -1,0 +1,91 @@
+import numpy as np
+import pytest
+import torch
+from affine import Affine
+
+from lost_landscape.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+from lost_landscape.model import (
+    CHIP,
+    UNet,
+    find_peaks,
+    focal_loss,
+    match_count,
+    normalise,
+    predict_sheet,
+    render_heatmap,
+    scores,
+)
+from lost_landscape.sheets import SheetData, sheet_mask
+
+
+def test_heatmap_peaks_at_each_point() -> None:
+    heat = render_heatmap(np.array([[10.2, 20.7], [40.0, 40.0]]), (64, 64))
+    assert heat[10, 21] == 1.0 and heat[40, 40] == 1.0
+    assert (heat == 1.0).sum() == 2
+    assert heat[10, 31] < 0.2
+
+
+def test_heatmap_ignores_points_far_outside() -> None:
+    assert render_heatmap(np.array([[-100.0, -100.0]]), (32, 32)).sum() == 0
+
+
+def test_normalise_skips_nodata() -> None:
+    chip = np.zeros((32, 32), dtype=np.uint8)
+    chip[:, 16:] = 100
+    chip[0, 16] = 200
+    x = normalise(chip)
+    assert (x[:, :16] == 0).all()
+    assert abs(float(x[:, 16:].mean())) < 1e-4
+
+
+def test_unet_keeps_shape() -> None:
+    out = UNet(base=4)(torch.zeros(2, 1, 64, 64))
+    assert out.shape == (2, 1, 64, 64)
+
+
+def test_focal_loss_prefers_the_right_answer() -> None:
+    target = torch.from_numpy(render_heatmap(np.array([[16.0, 16.0]]), (32, 32)))[None, None]
+    mask = torch.ones_like(target)
+    good = torch.where(target >= 1, torch.tensor(5.0), torch.tensor(-5.0))
+    bad = -good
+    assert focal_loss(good, target, mask) < focal_loss(bad, target, mask)
+    assert focal_loss(bad, target, torch.zeros_like(mask)) == 0
+
+
+def test_find_peaks_respects_threshold_mask_and_distance() -> None:
+    heat = render_heatmap(np.array([[20.0, 20.0], [20.0, 25.0], [60.0, 60.0]]), (80, 80)) * 0.9
+    mask = np.ones((80, 80), dtype=bool)
+    mask[50:, 50:] = False
+    peaks = find_peaks(heat, mask, threshold=0.5, min_distance_px=15)
+    assert len(peaks) == 1
+    assert tuple(peaks[0, :2]) in {(20.0, 20.0), (20.0, 25.0)}
+
+
+def test_match_count_is_one_to_one() -> None:
+    det = np.array([[0.0, 0.0], [1.0, 0.0], [100.0, 100.0]])
+    ref = np.array([[0.5, 0.0], [200.0, 200.0]])
+    assert match_count(det, ref, radius=25) == 1
+    assert scores(3, 2, 1) == pytest.approx({"precision": 1 / 3, "recall": 0.5, "f1": 0.4})
+
+
+def test_sheet_mask_covers_the_sheet() -> None:
+    w, s, e, n = sheet_bounds_rt90("2D9h")
+    x0, y0 = transform(w, n, RT90, SWEREF99TM)
+    tr = Affine(10, 0, x0 - 500, 0, -10, y0 + 500)
+    mask = sheet_mask("2D9h", (620, 620), tr)
+    assert mask.sum() * 100 == pytest.approx(25e6, rel=0.01)
+
+
+def test_predict_sheet_covers_every_pixel() -> None:
+    data = SheetData(
+        "2D9h",
+        np.full((300, 280), 100, np.uint8),
+        np.ones((300, 280), bool),
+        Affine.identity(),
+        np.zeros((0, 2)),
+        (0.0, 0.0),
+        False,
+    )
+    heat = predict_sheet(UNet(base=4), data, stride=CHIP // 2)
+    assert heat.shape == (300, 280)
+    assert np.isfinite(heat).all() and (heat > 0).all()
