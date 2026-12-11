@@ -1,0 +1,92 @@
+"""Comparison of detections with Länsstyrelsen i Skåne's 2005 reference.
+
+Square level: count and area against table A.3. Object level: reference points (figure A.1,
+shifted by the frozen offset) matched to detections within a radius. The ceiling is the number
+of reference points with any dark candidate within the radius, before the filters.
+"""
+
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict
+
+from lost_landscape.reference import OFFSET_M, load_points
+
+MATCH_RADIUS_M = 25.0
+
+
+class Evaluation(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    sheet: str
+    reference_count: int
+    reference_area_m2: int
+    detected_count: int
+    detected_area_m2: int
+    count_error_pct: float
+    area_error_pct: float
+    reference_points_found: int
+    detections_on_reference: int
+    ceiling_points_with_any_candidate: int
+    measured_offset_m: tuple[float, float] | None
+    measured_offset_pairs: int
+
+
+def nearest_distances(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """For each row of a, the distance to the nearest row of b (inf if b is empty)."""
+    if len(a) == 0:
+        return np.zeros(0)
+    if len(b) == 0:
+        return np.full(len(a), np.inf)
+    return np.hypot(*(a[:, None, :] - b[None, :, :]).transpose(2, 0, 1)).min(axis=1)
+
+
+def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, float] | None, int]:
+    """Re-estimates the reference offset the way it was fixed on 2D9h; a check, never applied."""
+    off = np.array(OFFSET_M)
+    pairs = np.zeros((0, 2))
+    for _ in range(5):
+        found = []
+        for p in raw_ref:
+            dist = np.hypot(*(cand - (p + off)).T)
+            k = int(dist.argmin())
+            if dist[k] < 40:
+                found.append(cand[k] - p)
+        if not found:
+            return None, 0
+        pairs = np.array(found)
+        off = np.median(pairs, axis=0)
+    return (round(float(off[0]), 1), round(float(off[1]), 1)), len(pairs)
+
+
+def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, epoch: str) -> Evaluation:
+    """Compares one sheet's baseline output with table A.3 and the figure A.1 points."""
+    table = {(r["sheet"], r["epoch"]): r for r in csv.DictReader(table_csv.open(encoding="utf-8"))}
+    ref_row = table[(sheet, epoch)]
+    raw_ref = load_points(points_csv, sheet, epoch, apply_offset=False)
+    ref = raw_ref + np.array(OFFSET_M)
+
+    summary = json.loads((baseline_dir / sheet / "summary.json").read_text(encoding="utf-8"))
+    rows = list(csv.DictReader((baseline_dir / sheet / "candidates.csv").open(encoding="utf-8")))
+    min_area = summary["config"]["min_area_m2"]
+    cand = np.array([(float(r["easting"]), float(r["northing"])) for r in rows if float(r["area_m2"]) >= min_area])
+    det = np.array([(float(r["easting"]), float(r["northing"])) for r in rows if r["accepted"] == "True"]).reshape(-1, 2)
+
+    ref_count, ref_area = int(ref_row["count"]), int(ref_row["area_m2"])
+    offset, n_pairs = measure_offset(raw_ref, cand)
+    return Evaluation(
+        sheet=sheet,
+        reference_count=ref_count,
+        reference_area_m2=ref_area,
+        detected_count=summary["accepted"],
+        detected_area_m2=summary["accepted_area_m2"],
+        count_error_pct=round(100 * (summary["accepted"] - ref_count) / ref_count, 1),
+        area_error_pct=round(100 * (summary["accepted_area_m2"] - ref_area) / ref_area, 1),
+        reference_points_found=int((nearest_distances(ref, det) < MATCH_RADIUS_M).sum()),
+        detections_on_reference=int((nearest_distances(det, ref) < MATCH_RADIUS_M).sum()),
+        ceiling_points_with_any_candidate=int((nearest_distances(ref, cand) < MATCH_RADIUS_M).sum()),
+        measured_offset_m=offset,
+        measured_offset_pairs=n_pairs,
+    )
