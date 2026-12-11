@@ -1,6 +1,10 @@
-# Det förlorade landskapet
+# Skånska småvatten
 
-This project counts ponds, marl pits and other small waters in Lund University's 1940s aerial photographs of Skåne, to measure how many the landscape held then and how many are left. Every result is checked against the hand count Länsstyrelsen i Skåne published in 2005.
+Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. Länsstyrelsen i Skåne's 2005 report on them describes two functions: they keep up biological diversity by giving plants and animals places to live, feed and spread, and they remove nitrogen from the water that runs through them. Its introduction also describes how small waters and wetlands in southern Sweden were ditched and drained to gain arable land as large-scale farming grew.
+
+The report counted every small water by hand in thirty 5 × 5 km squares. In the 26 squares this project reads from it, the count fell from 2,218 in the 1940s to 967 in the 1980s, then rose to 1,198 by the 2000s.
+
+This project counts small waters by machine in Lund University's 1940s aerial photographs of Skåne, so that the count can be repeated for the whole county. Every result is checked against the report's hand count.
 
 ## Status
 
@@ -8,15 +12,16 @@ This project counts ponds, marl pits and other small waters in Lund University's
 |---|---|
 | Reference: every small water in the 2005 report as a point | Done. 2,218 points for the 1940s, 967 for the 1980s and 1,198 for the 2000s in 26 of the report's 30 squares |
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
-| Learned model trained on the reference points | In progress |
+| Learned model trained on the reference points | Protocol and data split fixed in [docs/model_protocol.md](docs/model_protocol.md) before any training. Training has not run yet |
+| The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
 
-Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in thirty 5 × 5 km squares by hand, from orthophotos of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per square. Its figure A.1 draws each small water as a symbol in a map panel per square.
+Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in its squares from orthophotos of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per square. Its figure A.1 draws each small water as a symbol in a map panel per square.
 
-The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 21 of the 26 squares it finds, the extracted counts equal table A.3 for all three epochs; in the other five they differ by one to three symbols at a panel edge.
+The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 21 of the 26 squares it finds, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
 
-The printed points sit about 15 m west and 44 m north of the same objects in Lund's photographs. That offset was fixed on one square and confirmed on two others; with it applied, the points land on open water, field islands, tree clumps around ponds and dark gaps in woodland.
+The printed points sit about 15 m west and 44 m north of the same objects in Lund's photographs. That offset was fixed on one square and confirmed on two others. With it applied, the points land on open water, field islands, tree clumps around ponds and dark gaps in woodland.
 
 ## Results so far
 
@@ -28,7 +33,9 @@ The baseline looks for dark, smooth, compact objects with a sharp edge in open l
 | 3D4g Vinslöv | 67 | 5 | 3 |
 | 3D6i Knislinge | 76 | 21 | 3 |
 
-It fails because a field pond of the 1940s is usually ringed by trees and looks from above like a tree clump without water. The protocol was written before the held-out run: [docs/baseline_protocol.md](docs/baseline_protocol.md).
+It fails because a field pond of the 1940s is usually ringed by trees. From above it looks like a tree clump without water. The protocol was written before the held-out run: [docs/baseline_protocol.md](docs/baseline_protocol.md).
+
+The learned model is a small U-Net that predicts a heatmap of small-water centres. It trains on 19 squares, picks its epoch and threshold on 4 others, and runs once on the three squares above.
 
 ## Running it
 
@@ -40,6 +47,8 @@ uv run python 01_fetch_imagery.py 2D9h 3D4g 3D6i
 uv run python 02_extract_reference.py path/to/skanska_smavatten_nu_och_da.pdf
 uv run python 03_baseline.py 2D9h --chips 60
 uv run python 04_evaluate.py 2D9h
+uv run python 05_prepare_sheets.py
+uv run python 06_train.py
 uv run pytest
 ```
 
@@ -50,7 +59,10 @@ uv run pytest
 | `lost_landscape/reference.py` | Figure A.1 extraction and the frozen offset |
 | `lost_landscape/baseline.py` | Rule-based detector |
 | `lost_landscape/evaluation.py` | Square-level and point-level comparison with the report |
-| `config/` | Baseline thresholds and the report's table A.3 values for the evaluated sheets |
+| `lost_landscape/sheets.py` | Per-square image, mask and label points for training |
+| `lost_landscape/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
+| `config/` | Baseline thresholds, model settings and split, and the report's table A.3 values for the evaluated sheets |
+| `docs/` | Protocols, written before each run, and results |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`).
 
@@ -58,3 +70,7 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 
 - Aerial photographs of Skåne, 1938-1947, 1 m per pixel. Production: Lantmäteriet. Scanning, rectifying and Internet distribution: GIS Centre, Lund University. https://www.gis.lu.se/gis-centre/geographical-data/skane-above-aerial-photographs-1940s-internet
 - Andersson J., von Barth P., Månsson J. and Broström A. (2005). *Skånska småvatten nu och då: förändringsinventering med hjälp av flygbilder från 1940-, 1980- och 2000-talet.* Länsstyrelsen i Skåne län. ISBN 91-85363-80-4. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf
+
+## License
+
+Code: MIT, see [LICENSE](LICENSE). The photographs and the report keep their own terms.
