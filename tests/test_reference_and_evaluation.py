@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lost_landscape.evaluation import measure_offset, nearest_distances
-from lost_landscape.imagery import tiles_for_sheets
-from lost_landscape.reference import OFFSET_M, load_points
+from skanska_smavatten.evaluation import measure_offset, nearest_distances
+from skanska_smavatten.imagery import tiles_for_sheets
+from skanska_smavatten.reference import OFFSET_M, load_points
 
 
 def _write_points(path: Path) -> Path:

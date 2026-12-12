@@ -16,7 +16,7 @@ import rasterio
 from affine import Affine
 from rasterio.merge import merge
 
-from lost_landscape.geo import sheet_bbox_sweref
+from skanska_smavatten.geo import sheet_bbox_sweref
 
 BASE_URL = "https://aerialtiles.gis.lu.se"
 USER_AGENT = "geo-research-script/0.1"

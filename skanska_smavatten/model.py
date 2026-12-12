@@ -7,7 +7,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 from torch import nn
 
-from lost_landscape.sheets import SheetData
+from skanska_smavatten.sheets import SheetData
 
 CHIP = 256
 SIGMA_PX = 5.0

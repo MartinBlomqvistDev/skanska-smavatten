@@ -9,7 +9,7 @@ Usage:
 import argparse
 from pathlib import Path
 
-from lost_landscape.imagery import download_tiles, fetch_grid, tiles_for_sheets
+from skanska_smavatten.imagery import download_tiles, fetch_grid, tiles_for_sheets
 
 
 def main() -> None:

@@ -7,7 +7,7 @@ Usage:
 import argparse
 from pathlib import Path
 
-from lost_landscape.evaluation import evaluate
+from skanska_smavatten.evaluation import evaluate
 
 
 def main() -> None:

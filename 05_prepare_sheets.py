@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from lost_landscape.sheets import prepare_sheet, save_sheet
+from skanska_smavatten.sheets import prepare_sheet, save_sheet
 
 
 def main() -> None:

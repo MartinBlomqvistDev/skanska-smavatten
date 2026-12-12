@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from lost_landscape.reference import OFFSET_M, load_points
+from skanska_smavatten.reference import OFFSET_M, load_points
 
 MATCH_RADIUS_M = 25.0
 

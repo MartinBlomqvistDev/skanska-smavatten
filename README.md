@@ -54,13 +54,13 @@ uv run pytest
 
 | Path | Contents |
 |---|---|
-| `lost_landscape/geo.py` | Economic map sheet grid (RT90) and transforms to SWEREF 99 TM |
-| `lost_landscape/imagery.py` | Lund tile index, download and mosaicking |
-| `lost_landscape/reference.py` | Figure A.1 extraction and the frozen offset |
-| `lost_landscape/baseline.py` | Rule-based detector |
-| `lost_landscape/evaluation.py` | Square-level and point-level comparison with the report |
-| `lost_landscape/sheets.py` | Per-square image, mask and label points for training |
-| `lost_landscape/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
+| `skanska_smavatten/geo.py` | Economic map sheet grid (RT90) and transforms to SWEREF 99 TM |
+| `skanska_smavatten/imagery.py` | Lund tile index, download and mosaicking |
+| `skanska_smavatten/reference.py` | Figure A.1 extraction and the frozen offset |
+| `skanska_smavatten/baseline.py` | Rule-based detector |
+| `skanska_smavatten/evaluation.py` | Square-level and point-level comparison with the report |
+| `skanska_smavatten/sheets.py` | Per-square image, mask and label points for training |
+| `skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
 | `config/` | Baseline thresholds, model settings and split, and the report's table A.3 values for the evaluated sheets |
 | `docs/` | Protocols, written before each run, and results |
 

@@ -16,7 +16,7 @@ import numpy as np
 import torch
 import yaml
 
-from lost_landscape.model import (
+from skanska_smavatten.model import (
     CHIP,
     UNet,
     find_peaks,
@@ -27,7 +27,7 @@ from lost_landscape.model import (
     render_heatmap,
     scores,
 )
-from lost_landscape.sheets import SheetData, load_sheet
+from skanska_smavatten.sheets import SheetData, load_sheet
 
 
 class ChipSampler:

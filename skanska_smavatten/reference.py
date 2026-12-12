@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
-from lost_landscape.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
 
 MARKER_FONT = "ESRIDefaultMarker"
 # Each symbol is two overlaid glyphs; one of each pair identifies the epoch.

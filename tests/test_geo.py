@@ -1,6 +1,6 @@
 import pytest
 
-from lost_landscape.geo import (
+from skanska_smavatten.geo import (
     RT90,
     SWEREF99TM,
     WGS84,

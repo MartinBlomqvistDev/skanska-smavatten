@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from lost_landscape.baseline import MARGIN_M, BaselineConfig, Candidate, detect, size_class, write_chips
-from lost_landscape.geo import sheet_bbox_sweref
-from lost_landscape.imagery import load_window
+from skanska_smavatten.baseline import MARGIN_M, BaselineConfig, Candidate, detect, size_class, write_chips
+from skanska_smavatten.geo import sheet_bbox_sweref
+from skanska_smavatten.imagery import load_window
 
 
 def main() -> None:

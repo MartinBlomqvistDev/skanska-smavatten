@@ -16,7 +16,7 @@ from rasterio.transform import xy
 from scipy import ndimage as ndi
 from skimage import measure, morphology
 
-from lost_landscape.geo import inside_sheet
+from skanska_smavatten.geo import inside_sheet
 
 SIZE_CLASSES_HA = [0, 0.1, 0.3, 1, 2, 4, 10, 50]
 MARGIN_M = 150

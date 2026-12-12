@@ -3,8 +3,8 @@ import pytest
 import torch
 from affine import Affine
 
-from lost_landscape.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
-from lost_landscape.model import (
+from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+from skanska_smavatten.model import (
     CHIP,
     UNet,
     find_peaks,
@@ -15,7 +15,7 @@ from lost_landscape.model import (
     render_heatmap,
     scores,
 )
-from lost_landscape.sheets import SheetData, sheet_mask
+from skanska_smavatten.sheets import SheetData, sheet_mask
 
 
 def test_heatmap_peaks_at_each_point() -> None:

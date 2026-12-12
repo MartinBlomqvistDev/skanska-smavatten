@@ -8,7 +8,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from lost_landscape.reference import extract, write_points
+from skanska_smavatten.reference import extract, write_points
 
 
 def main() -> None:

@@ -8,10 +8,10 @@ import numpy as np
 from affine import Affine
 from rasterio.features import rasterize
 
-from lost_landscape.evaluation import measure_offset
-from lost_landscape.geo import RT90, SWEREF99TM, sheet_bbox_sweref, sheet_bounds_rt90, transform
-from lost_landscape.imagery import load_window
-from lost_landscape.reference import OFFSET_M, load_points
+from skanska_smavatten.evaluation import measure_offset
+from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bbox_sweref, sheet_bounds_rt90, transform
+from skanska_smavatten.imagery import load_window
+from skanska_smavatten.reference import OFFSET_M, load_points
 
 MARGIN_M = 128
 MIN_OFFSET_PAIRS = 10

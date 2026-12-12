@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from affine import Affine
 
-from lost_landscape.baseline import BaselineConfig, detect, local_std, reject_reasons, size_class
-from lost_landscape.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+from skanska_smavatten.baseline import BaselineConfig, detect, local_std, reject_reasons, size_class
+from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
 
 OPEN = {
     "background_sigma_m": 30,
