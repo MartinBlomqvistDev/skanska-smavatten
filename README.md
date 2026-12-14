@@ -4,7 +4,7 @@ Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered t
 
 The report counted every small water by hand in thirty 5 × 5 km squares. In the 26 squares this project reads from it, the count fell from 2,218 in the 1940s to 967 in the 1980s, then rose to 1,198 by the 2000s.
 
-The total area of open water did not follow the count. Across all thirty squares the report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
+The total area of the small waters did not follow the count. Across all thirty squares the report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
 
 This project counts small waters by machine in Lund University's 1940s aerial photographs of Skåne, so that the count can be repeated for the whole county. Every result is checked against the report's hand count.
 
