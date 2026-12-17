@@ -91,13 +91,15 @@ uv run python pipeline/01_fetch_imagery.py --config config/model_v2.yaml
 uv run python pipeline/03_baseline.py 1D8h 1D9g 2C0h 2C1e --out out/candidates
 uv run python pipeline/05_prepare_sheets.py --config config/model_v2.yaml
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1
-uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml
+uv run python pipeline/12_forest_share.py --config config/model_v2.yaml
+uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
 ```
 
 - Step 01 adds the tiles for the four test sheets: 64 archives in all.
 - Step 03 finds the dark candidates on the test sheets. Step 05 prepares the test sheets with the frozen offset and logs the offset measured against those candidates.
 - Step 06 trains one fold per call; run it for folds 1 to 4. `--device` overrides the device in the configuration, and `--until` stops a run between epochs to resume later.
-- Step 09 scores the out-of-fold heatmaps and applies the selection rule.
+- Step 12 measures each sheet's forest share today in the land cover layer of Lantmäteriet's Topografi 10 (`data/topografi10/mark/mark_ln12.gpkg`). Step 09 reports each sheet's out-of-fold F1 against it.
+- Step 09 scores the out-of-fold heatmaps of each trained variant and, once variant B is trained too, applies the selection rule.
 
 | Path | Contents |
 |---|---|
@@ -111,6 +113,7 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml
 | `src/skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
 | `src/skanska_smavatten/training.py` | Chip sampling, cross-validation folds, device choice and resumable training runs |
 | `src/skanska_smavatten/crossval.py` | Out-of-fold scoring, surviving and vanished points, threshold choice and the selection rule of protocol 2 |
+| `src/skanska_smavatten/landcover.py` | Forest cover today per sheet from Topografi 10 |
 | `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
 | `docs/` | Protocols, written before each run, results, and the README figure in `docs/img/` |
 
@@ -119,6 +122,7 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 ## Sources
 
 - Aerial photographs of Skåne, 1938-1947, 1 m per pixel. Production: Lantmäteriet. Scanning, rectifying and Internet distribution: GIS Centre, Lund University. https://www.gis.lu.se/gis-centre/geographical-data/skane-above-aerial-photographs-1940s-internet
+- Topografi 10 Nedladdning, vektor: land cover layer (mark) for Skåne county, downloaded 2026-12-11. © Lantmäteriet. Processed here into each sheet's forest share today.
 - Andersson J., von Barth P., Månsson J. and Broström A. (2005). *Skånska småvatten nu och då: förändringsinventering med hjälp av flygbilder från 1940-, 1980- och 2000-talet.* Länsstyrelsen i Skåne län. ISBN 91-85363-80-4. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf
 
 ## License

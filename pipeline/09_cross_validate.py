@@ -10,14 +10,15 @@ Each heatmap is scored at every threshold in the configuration as docs/model_pro
 sets out: detections, report points inside the sheet mask, points matched one to one,
 precision, recall and F1, and recall on surviving and on vanished points. Each variant takes
 the threshold with the highest macro-averaged F1, the lower threshold on a tie. When both
-variants are complete, the three conditions for selecting B over A are checked. With --forest,
-the Spearman correlation between each sheet's F1 and its forest share is reported as well.
+variants are complete, the three conditions for selecting B over A are checked. --forest takes
+the CSV that pipeline/12_forest_share.py writes; the Spearman correlation between each sheet's F1
+and its forest share is then reported too, and the shares used are stored with the results.
 
 Writes out/model2/crossval.json and prints a summary.
 
 Usage:
+    python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
     python pipeline/09_cross_validate.py --config config/model_v2.yaml
-    python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest path/to/forest_share.csv
 """
 
 import argparse
@@ -120,14 +121,20 @@ def main() -> None:
     parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))
     parser.add_argument("--points", type=Path, default=Path("data/reference/report2005_points.csv"))
     parser.add_argument("--model-dir", type=Path, default=Path("out/model2"))
-    parser.add_argument("--forest", type=Path, help="CSV with the columns sheet and forest_share, from 0 to 1")
+    parser.add_argument("--forest", type=Path, help="forest shares from pipeline/12_forest_share.py")
     parser.add_argument("--out", type=Path, help="output file (default <model-dir>/crossval.json)")
     args = parser.parse_args()
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     folds = cfg["split"]["development_folds"]
     sheets = [code for fold in folds for code in fold]
     thresholds = sorted(cfg["thresholds"])
-    forest = read_forest_share(args.forest) if args.forest else None
+    forest = None
+    if args.forest:
+        shares = read_forest_share(args.forest)
+        missing = [code for code in sheets if code not in shares]
+        if missing:
+            raise SystemExit(f"{args.forest} has no forest share for {missing}")
+        forest = {code: shares[code] for code in sheets}
 
     complete, results = {}, {}
     for name in cfg["variants"]:
@@ -188,6 +195,8 @@ def main() -> None:
         selection_out = {"status": "not applied", "reason": f"variant {absent} is absent"}
         print(f"\nSelection not applied: variant {absent} is absent")
 
+    if forest is None:
+        print("Forest correlation not computed: no --forest file given")
     for name in complete:
         corr = results[name]["forest_correlation"]
         if corr:
@@ -201,6 +210,7 @@ def main() -> None:
         "min_peak_distance_m": cfg["min_peak_distance_m"],
         "survival_radius_m": cfg["survival_radius_m"],
         "thresholds": thresholds,
+        "forest": {"file": args.forest.as_posix(), "shares": forest} if forest else None,
         "variants": results,
         "selection": selection_out,
     }
