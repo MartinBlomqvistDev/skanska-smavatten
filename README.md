@@ -14,7 +14,7 @@ This project counts small waters by machine in Lund University's 1940s aerial ph
 |---|---|
 | Reference: every small water in the 2005 report as a point | Done. 2,218 points for the 1940s, 967 for the 1980s and 1,198 for the 2000s in 26 of the report's 30 squares |
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
-| Learned model trained on the reference points | Protocol and data split fixed in [docs/model_protocol.md](docs/model_protocol.md) before any training. Training has not run yet |
+| Learned model trained on the reference points | Done, first run. Finds 22 to 24 % of the report's points on the test squares, against 3 to 5 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
@@ -37,7 +37,15 @@ The baseline looks for dark, smooth, compact objects with a sharp edge in open l
 
 It fails because a field pond of the 1940s is usually ringed by trees. From above it looks like a tree clump without water. The protocol was written before the held-out run: [docs/baseline_protocol.md](docs/baseline_protocol.md).
 
-The learned model is a small U-Net that predicts a heatmap of small-water centres. It trains on 19 squares, picks its epoch and threshold on 4 others, and runs once on the three squares above.
+The learned model is a small U-Net that predicts a heatmap of small-water centres. It trains on 19 squares and picks its epoch and threshold on 4 others. Run once on the three squares above, its counts come within 9 to 12 % of the report's. Only about one detection in five lies on a report point:
+
+| Sheet | Report, 1940s | Model | Report points found |
+|---|---|---|---|
+| 2D9h Tollarp | 67 | 75 | 15 |
+| 3D4g Vinslöv | 67 | 73 | 16 |
+| 3D6i Knislinge | 76 | 83 | 17 |
+
+It finds isolated field ponds and misses most small waters in woodland, on wet ground and among buildings. The protocol was written before training: [docs/model_protocol.md](docs/model_protocol.md).
 
 ## Running it
 
@@ -51,6 +59,7 @@ uv run python 03_baseline.py 2D9h --chips 60
 uv run python 04_evaluate.py 2D9h
 uv run python 05_prepare_sheets.py
 uv run python 06_train.py
+uv run python 07_test.py
 uv run pytest
 ```
 
