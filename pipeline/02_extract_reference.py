@@ -1,4 +1,4 @@
-"""Extracts pond positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
+"""Extracts small-water positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
 
 Usage:
     python pipeline/02_extract_reference.py report.pdf --out data/reference
