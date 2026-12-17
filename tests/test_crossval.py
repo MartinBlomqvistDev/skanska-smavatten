@@ -389,15 +389,19 @@ def test_script_scores_both_variants_and_selects(tmp_path: Path, monkeypatch: py
     assert spearmanr(f1_at["0.5"], list(shares.values())).statistic == pytest.approx(-0.5)
     assert a["forest_correlation"]["rho"] == pytest.approx(1.0) and a["forest_correlation"]["sheets"] == 3
     assert b["forest_correlation"]["rho"] is None  # B's F1 is 1 on every sheet
+    assert report["forest"] == {"file": forest.as_posix(), "shares": shares}
     selection = report["selection"]
     assert selection["status"] == "applied" and (selection["threshold_a"], selection["threshold_b"]) == (0.2, 0.5)
     assert [c["value"] for c in selection["conditions"][1:2]] == [2]  # s2 is a tie and does not count for B
     assert [c["holds"] for c in selection["conditions"]] == [True, True, True] and selection["b_selected"]
 
 
-def test_script_reports_a_alone_when_b_is_absent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_script_reports_a_alone_when_b_is_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     _run(_tree(tmp_path, {"A": A_HITS}), monkeypatch)
     report = json.loads((tmp_path / "model2" / "crossval.json").read_text(encoding="utf-8"))
+    assert "Forest correlation not computed" in capsys.readouterr().out and report["forest"] is None
     assert report["variants"]["A"]["status"] == "complete" and report["variants"]["A"]["forest_correlation"] is None
     assert report["variants"]["B"]["status"] == "absent"
     assert report["selection"] == {"status": "not applied", "reason": "variant B is absent"}
@@ -440,3 +444,11 @@ def test_script_stops_when_a_heatmap_is_missing(tmp_path: Path, monkeypatch: pyt
     (tmp_path / "model2" / "A" / "fold1" / "heat" / "s2.npz").unlink()
     with pytest.raises(SystemExit, match=r"s2\.npz is missing"):
         _run(args, monkeypatch)
+
+
+def test_script_needs_a_forest_share_for_every_development_sheet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    args = _tree(tmp_path, {"A": A_HITS})
+    forest = tmp_path / "forest.csv"
+    forest.write_text("sheet,forest_share\ns1,0.1\ns2,0.9\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"no forest share for \['s3'\]"):
+        _run([*args, "--forest", str(forest)], monkeypatch)
