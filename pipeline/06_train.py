@@ -1,126 +1,38 @@
-"""Trains the centre-detection U-Net on the training sheets and scores every epoch on validation.
+"""Trains the centre-detection U-Net by protocol 1 or protocol 2, depending on the configuration.
 
-Each epoch writes a checkpoint and the validation F1 per threshold; the best epoch and threshold
-by validation F1 are written to out/model/selection.json. The test sheets are never loaded.
+Protocol 1 (config/model.yaml, docs/model_protocol.md) trains on the training sheets and
+scores every epoch on the validation sheets. Each epoch writes a checkpoint and the validation
+F1 per threshold; the best epoch and threshold by validation F1 are written to
+out/model/selection.json.
+
+Protocol 2 (config/model_v2.yaml, docs/model_protocol_v2.md) trains one cross-validation fold
+per call, or the final model on all 23 development sheets. Every run trains for the configured
+epochs and keeps the last one. A fold writes the heatmaps of its held-out sheets. Output goes
+to out/model2/<variant>/fold<k>/ or out/model2/<variant>/final/. A run stopped at --until, or
+killed, resumes after its last finished epoch when started again.
+
+The test sheets are never loaded.
 
 Usage:
     python pipeline/06_train.py --config config/model.yaml
+    python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1 --until 06:50
+    python pipeline/06_train.py --config config/model_v2.yaml --fold 1 --epochs 1 --samples-per-epoch 64
 """
 
 import argparse
 import json
+import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import torch
 import yaml
 
-from skanska_smavatten.model import (
-    CHIP,
-    UNet,
-    find_peaks,
-    focal_loss,
-    match_count,
-    normalise,
-    predict_sheet,
-    render_heatmap,
-    scores,
-)
+from skanska_smavatten.model import UNet, find_peaks, focal_loss, match_count, predict_sheet, scores
 from skanska_smavatten.sheets import SheetData, load_sheet
-
-
-class ChipSampler:
-    """Draws augmented training chips with heatmap targets and loss masks.
-
-    Args:
-        sheets: Training sheets.
-        positive_share: Probability that a chip is centred near a reference point rather than
-            at a random position inside a sheet's mask.
-        jitter_px: Largest shift in pixels, per axis, of a chip centre from its reference point.
-        rng: Random generator for every draw.
-
-    Attributes:
-        sheets: Training sheets.
-        positive_share: As given.
-        jitter: jitter_px as given.
-        rng: Random generator for every draw.
-        point_index: (sheet index, point index) for every reference point on every sheet.
-        inside: Per sheet, a (k, 2) array of (row, col) positions on an 8-pixel grid where the
-            mask is True, at least CHIP // 2 pixels from every image edge.
-    """
-
-    def __init__(self, sheets: list[SheetData], positive_share: float, jitter_px: int, rng: np.random.Generator) -> None:
-        self.sheets = sheets
-        self.positive_share = positive_share
-        self.jitter = jitter_px
-        self.rng = rng
-        self.point_index = [(i, j) for i, s in enumerate(sheets) for j in range(len(s.points))]
-        self.inside = [
-            np.argwhere(s.mask[CHIP // 2 : -CHIP // 2 : 8, CHIP // 2 : -CHIP // 2 : 8]) * 8 + CHIP // 2 for s in sheets
-        ]
-
-    def _centre(self) -> tuple[int, int, int]:
-        """Draws a chip centre as (sheet index, row, col), near a reference point or not."""
-        if self.rng.random() < self.positive_share and self.point_index:
-            i, j = self.point_index[self.rng.integers(len(self.point_index))]
-            r, c = self.sheets[i].points[j] + self.rng.integers(-self.jitter, self.jitter + 1, 2)
-            return i, int(r), int(c)
-        i = int(self.rng.integers(len(self.sheets)))
-        r, c = self.inside[i][self.rng.integers(len(self.inside[i]))]
-        return i, int(r), int(c)
-
-    def sample(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Draws one chip of CHIP x CHIP pixels, shifted where needed to stay inside the image.
-
-        The image is normalised, then scaled by a random factor in [0.8, 1.25) and shifted by a
-        random amount in [-0.3, 0.3). All three arrays get the same random rotation by a
-        multiple of 90 degrees and, with probability one half, the same left-right flip.
-
-        Returns:
-            Three (CHIP, CHIP) float32 arrays: the image, the heatmap target from the reference
-            points within 20 pixels of the chip or inside it, and the loss mask (1 inside the
-            sheet where there is a photo, 0 elsewhere).
-        """
-        i, r, c = self._centre()
-        s = self.sheets[i]
-        h, w = s.image.shape
-        r0 = int(np.clip(r - CHIP // 2, 0, h - CHIP))
-        c0 = int(np.clip(c - CHIP // 2, 0, w - CHIP))
-        img = s.image[r0 : r0 + CHIP, c0 : c0 + CHIP]
-        mask = s.mask[r0 : r0 + CHIP, c0 : c0 + CHIP].astype(np.float32)
-        near = s.points[
-            (s.points[:, 0] > r0 - 20)
-            & (s.points[:, 0] < r0 + CHIP + 20)
-            & (s.points[:, 1] > c0 - 20)
-            & (s.points[:, 1] < c0 + CHIP + 20)
-        ]
-        heat = render_heatmap(near - np.array([r0, c0]), (CHIP, CHIP))
-        x = normalise(img)
-        x = x * self.rng.uniform(0.8, 1.25) + self.rng.uniform(-0.3, 0.3)  # contrast and brightness
-        k = int(self.rng.integers(4))
-        flip = bool(self.rng.integers(2))
-        out = []
-        for a in (x, heat, mask):
-            a = np.rot90(a, k)
-            out.append(np.ascontiguousarray(a[:, ::-1] if flip else a))
-        return out[0], out[1], out[2]
-
-    def batch(self, n: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Draws n chips with sample and stacks them.
-
-        Args:
-            n: Number of chips.
-
-        Returns:
-            Images, heatmap targets and loss masks, each a (n, 1, CHIP, CHIP) float32 tensor.
-        """
-        xs, ys, ms = zip(*(self.sample() for _ in range(n)), strict=True)
-        return (
-            torch.from_numpy(np.stack(xs)[:, None]),
-            torch.from_numpy(np.stack(ys)[:, None]),
-            torch.from_numpy(np.stack(ms)[:, None]),
-        )
+from skanska_smavatten.training import ChipSampler, deadline, environment, fold_sheets, resolve_device, train_run
 
 
 def validate(model: torch.nn.Module, sheets: list[SheetData], thresholds: list[float], radius_px: float) -> dict:
@@ -157,14 +69,8 @@ def validate(model: torch.nn.Module, sheets: list[SheetData], thresholds: list[f
     return {str(t): {"detections": d, "references": r, "matched": m, **scores(d, r, m)} for t, (d, r, m) in totals.items()}
 
 
-def main() -> None:
-    """Trains the model, writing a checkpoint and the validation scores after every epoch."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
-    parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))
-    parser.add_argument("--out", type=Path, default=Path("out/model"))
-    args = parser.parse_args()
-    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+def train_protocol1(cfg: dict, args: argparse.Namespace) -> None:
+    """Protocol 1: trains on the training sheets and scores every epoch on the validation sheets."""
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg["seed"])
     rng = np.random.default_rng(cfg["seed"])
@@ -206,6 +112,83 @@ def main() -> None:
             best = {"epoch": epoch, "threshold": float(t_best), **s_best}
         (args.out / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
         (args.out / "selection.json").write_text(json.dumps(best, indent=2), encoding="utf-8")
+
+
+def train_protocol2(cfg: dict, args: argparse.Namespace) -> int:
+    """Protocol 2: one cross-validation fold, or the final model on every development sheet.
+
+    A fold trains on the other folds for the configured epochs, keeps the last epoch, and
+    writes the heatmap of every held-out sheet to heat/<sheet>.npz. run.json is written last
+    and marks the run as finished; a finished run is not trained again.
+
+    Returns:
+        0 when the run is finished, 3 when it stopped at --until and can be started again.
+    """
+    variant = cfg["variants"][args.variant]
+    if variant["bands"] != ["photo"]:
+        raise SystemExit(f"variant {args.variant} needs bands {variant['bands']}; only the photo band is read so far")
+    held_out = None if args.fold == "final" else int(args.fold)
+    train_codes, held_codes = fold_sheets(cfg["split"]["development_folds"], held_out)
+    smoke = args.epochs is not None or args.samples_per_epoch is not None
+    epochs = args.epochs or cfg["epochs"]
+    samples = args.samples_per_epoch or cfg["samples_per_epoch"]
+    out = args.out / ("smoke" if smoke else "") / args.variant / (f"fold{args.fold}" if held_out else "final")
+    if (out / "run.json").exists():
+        print(f"{out} is finished; delete run.json to train it again")
+        return 0
+    device = resolve_device(args.device or cfg["device"])
+    started = datetime.now().isoformat(timespec="seconds")
+    train = [load_sheet(args.prepared / f"{s}.npz") for s in train_codes]
+    until = deadline(args.until) if args.until else None
+    model = train_run(train, cfg, device, out, epochs, samples, until)
+    if model is None:
+        return 3
+    (out / "heat").mkdir(exist_ok=True)
+    for code in held_codes:
+        heat = predict_sheet(model, load_sheet(args.prepared / f"{code}.npz"))
+        np.savez_compressed(out / "heat" / f"{code}.npz", heat=heat.astype(np.float16))
+    run = {
+        "variant": args.variant,
+        "fold": args.fold,
+        "train_sheets": train_codes,
+        "held_out_sheets": held_codes,
+        "epochs": epochs,
+        "samples_per_epoch": samples,
+        "smoke_test": smoke,
+        "seed": cfg["seed"],
+        "config": args.config.as_posix(),
+        "started": started,
+        "finished": datetime.now().isoformat(timespec="seconds"),
+        **environment(device),
+    }
+    (out / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+    print(json.dumps({"finished": str(out)}))
+    return 0
+
+
+def main() -> None:
+    """Trains by protocol 1 or 2, depending on the configuration given."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
+    parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))
+    parser.add_argument("--out", type=Path, help="output directory (default out/model, or out/model2 for protocol 2)")
+    group = parser.add_argument_group("protocol 2 (config/model_v2.yaml)")
+    group.add_argument("--variant", choices=["A", "B"], default="A")
+    group.add_argument("--fold", choices=["1", "2", "3", "4", "final"], help="fold to hold out, or final")
+    group.add_argument("--device", choices=["cpu", "mps"], help="overrides the device in the configuration")
+    group.add_argument("--until", metavar="HH:MM", help="start no epoch that would end after this local time")
+    group.add_argument("--epochs", type=int, help="short test run: fewer epochs, written under smoke/")
+    group.add_argument("--samples-per-epoch", type=int, help="short test run: fewer chips per epoch")
+    args = parser.parse_args()
+    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if "development_folds" not in cfg["split"]:
+        args.out = args.out or Path("out/model")
+        train_protocol1(cfg, args)
+        return
+    if args.fold is None:
+        parser.error("protocol 2 needs --fold")
+    args.out = args.out or Path("out/model2")
+    sys.exit(train_protocol2(cfg, args))
 
 
 if __name__ == "__main__":
