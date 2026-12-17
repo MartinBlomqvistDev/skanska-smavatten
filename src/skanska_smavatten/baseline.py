@@ -23,6 +23,31 @@ MARGIN_M = 150
 
 
 class BaselineConfig(BaseModel):
+    """Thresholds and filter sizes for the baseline, read from config/baseline.yaml.
+
+    Sizes in metres are applied as pixel counts, which holds because the photos are at 1 m.
+    Grey levels are on the photos' 0-255 scale.
+
+    Attributes:
+        background_sigma_m: Standard deviation of the Gaussian that estimates the background.
+        dark_k: A pixel is a candidate when it is darker than the background by more than this
+            many robust noise standard deviations.
+        texture_window_m: Side of the square window for the local standard deviation.
+        min_area_m2: Smallest accepted area. Regions under half of it are not measured at all.
+        max_area_m2: Largest accepted area.
+        min_solidity: Smallest accepted ratio of area to convex hull area.
+        min_circularity: Smallest accepted 4 pi A / P^2, with A the area and P the perimeter.
+        max_elongation: Largest accepted ratio of major to minor axis length.
+        min_contrast: Smallest accepted grey-level step from the surroundings (2-6 m out) to
+            the object.
+        max_texture: Largest accepted mean local standard deviation inside the object.
+        min_edge: Smallest accepted mean gradient on the boundary ring, relative to the median
+            gradient over all pixels with a photo.
+        min_surround_grey: Smallest accepted mean grey level 3-15 m around the object.
+        max_surround_texture: Largest accepted mean local standard deviation 3-15 m around the
+            object.
+    """
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     background_sigma_m: float = Field(gt=0)
@@ -41,6 +66,30 @@ class BaselineConfig(BaseModel):
 
 
 class Candidate(BaseModel):
+    """One dark object found by detect, with its features and the filters it fails.
+
+    Attributes:
+        id: The object's label in the label image returned by detect.
+        easting: SWEREF 99 TM easting of the object's centroid, in metres.
+        northing: SWEREF 99 TM northing of the object's centroid, in metres.
+        area_m2: Area as a pixel count, which is square metres at 1 m resolution.
+        solidity: Ratio of area to convex hull area.
+        circularity: 4 pi A / P^2, capped at 1.
+        elongation: Ratio of major to minor axis length, with the minor axis at least 1 pixel.
+        contrast: Mean grey level 2-6 m outside the object, excluding other dark objects, minus
+            the mean grey level inside it; 0.0 when that ring is empty.
+        texture: Mean local standard deviation over the object eroded by one pixel, or over the
+            whole object when erosion leaves nothing.
+        edge: Mean gradient magnitude on the ring up to 2 pixels outside the object, relative to
+            the median over all pixels with a photo; 0.0 when the ring is empty.
+        surround_grey: Mean grey level 3-15 m around the object; 0.0 when that annulus is empty.
+        surround_texture: Mean local standard deviation 3-15 m around the object; 99.0 when that
+            annulus is empty.
+        inside_sheet: Whether the centroid lies inside the RT90 sheet.
+        accepted: True when the candidate fails no filter.
+        reasons: Names of the failed filters joined by ';', empty when accepted.
+    """
+
     model_config = ConfigDict(frozen=True)
 
     id: int
@@ -61,14 +110,32 @@ class Candidate(BaseModel):
 
 
 def local_std(img: np.ndarray, size: int) -> np.ndarray:
-    """Standard deviation in a size x size window."""
+    """Standard deviation in a size x size window.
+
+    Args:
+        img: 2-D float image.
+        size: Window side in pixels.
+
+    Returns:
+        Array of the same shape as img with the local standard deviation at each pixel.
+    """
     mean = ndi.uniform_filter(img, size)
     mean_sq = ndi.uniform_filter(img * img, size)
     return np.sqrt(np.clip(mean_sq - mean * mean, 0, None))
 
 
 def reject_reasons(c: dict, cfg: BaselineConfig) -> list[str]:
-    """Names of the filters a candidate's features fail; empty when it is accepted."""
+    """Names of the filters a candidate's features fail; empty when it is accepted.
+
+    Args:
+        c: Feature values keyed as the Candidate fields area_m2, solidity, circularity,
+            elongation, contrast, texture, edge, surround_grey and surround_texture.
+        cfg: Thresholds to test against.
+
+    Returns:
+        Failed filter names in a fixed order, drawn from small, large, solidity, circularity,
+        elongation, contrast, texture, edge, surround_grey and surround_texture.
+    """
     checks = [
         (c["area_m2"] < cfg.min_area_m2, "small"),
         (c["area_m2"] > cfg.max_area_m2, "large"),
@@ -89,8 +156,22 @@ def detect(
 ) -> tuple[list[Candidate], np.ndarray, float]:
     """Finds dark objects and measures them.
 
+    Darkness is the Gaussian background minus the image. Pixels darker than dark_k robust noise
+    levels are cleaned with an opening and hole filling, then grouped into objects with
+    8-connectivity.
+
+    Args:
+        img_u8: (rows, cols) uint8 photo mosaic at 1 m, 0 where there is no photo.
+        transform: Affine transform from (col, row) pixel coordinates to SWEREF 99 TM.
+        sheet: Economic map sheet code, used to set Candidate.inside_sheet.
+        cfg: Filter sizes and thresholds.
+
     Returns:
-        Candidates (accepted or not), the label image, and the robust noise level.
+        Candidates (accepted or not), the label image, and the robust noise level. Candidates
+        cover every object of at least half cfg.min_area_m2, inside the sheet or not. The label
+        image has the shape of img_u8, 0 for background and Candidate.id for each object. The
+        noise level is 1.4826 times the median absolute deviation of the darkness over pixels
+        with a photo, in grey levels.
     """
     img = img_u8.astype(np.float32)
     valid = img_u8 > 0
@@ -157,7 +238,15 @@ def detect(
 
 
 def size_class(area_m2: float) -> str:
-    """The 2005 report's size class for an area, e.g. '0-0.1 ha'."""
+    """The 2005 report's size class for an area, e.g. '0-0.1 ha'.
+
+    Args:
+        area_m2: Area in square metres.
+
+    Returns:
+        The class label, lower bound inclusive and upper bound exclusive; '>50 ha' for 50 ha
+        and above.
+    """
     ha = area_m2 / 10_000
     for lo, hi in pairwise(SIZE_CLASSES_HA):
         if lo <= ha < hi:
@@ -174,7 +263,20 @@ def write_chips(
     size: int = 80,
     per_row: int = 10,
 ) -> None:
-    """Writes a contact sheet of square chips centred on candidates, outlined in white."""
+    """Writes a contact sheet of square chips centred on candidates, outlined in white.
+
+    Each chip is captioned with the candidate's id and area in square metres. Chips near the
+    image edge are cut short rather than padded.
+
+    Args:
+        path: Output image file; the format follows the extension.
+        img: (rows, cols) uint8 photo mosaic the candidates were detected in.
+        transform: Affine transform from (col, row) pixel coordinates to SWEREF 99 TM.
+        labels: Label image returned by detect for the same mosaic.
+        items: Candidates to show, in order.
+        size: Chip side in pixels.
+        per_row: Chips per row of the contact sheet.
+    """
     inv = ~transform
     rows = math.ceil(len(items) / per_row) or 1
     sheet = Image.new("L", (per_row * (size + 4), rows * (size + 16)), 255)

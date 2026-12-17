@@ -11,6 +11,7 @@ from skanska_smavatten.evaluation import evaluate
 
 
 def main() -> None:
+    """Evaluates the sheet given on the command line and writes evaluation.json next to its baseline output."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sheet")
     parser.add_argument("--baseline-dir", type=Path, default=Path("out/baseline"))

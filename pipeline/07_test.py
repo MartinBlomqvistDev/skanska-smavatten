@@ -22,6 +22,7 @@ from skanska_smavatten.sheets import load_sheet
 
 
 def main() -> None:
+    """Scores the selected checkpoint on the test sheets and writes detections, heatmaps and a summary."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
     parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))

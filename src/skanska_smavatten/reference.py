@@ -21,7 +21,22 @@ DPI = 600
 
 
 def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, float, float, float]:
-    """Returns the panel frame (x0, y0, x1, y1) in points; the label sits right of the frame's top."""
+    """Returns the panel frame (x0, y0, x1, y1) in points; the label sits right of the frame's top.
+
+    A clip reaching 175 points left of the label, from 15 points above it to 165 points below,
+    is rendered at DPI in grey. Rows and columns in which more than half the pixels are darker
+    than 100 are taken as frame lines.
+
+    Args:
+        page: PDF page holding the panel.
+        label_bbox: Bounding box of the sheet code label, in PDF points.
+
+    Returns:
+        The frame's left, top, right and bottom edges in PDF points, y increasing downwards.
+
+    Raises:
+        RuntimeError: If fewer than two lines are found in either direction.
+    """
     clip = pymupdf.Rect(label_bbox.x0 - 175, label_bbox.y0 - 15, label_bbox.x0 + 2, label_bbox.y0 + 165)
     scale = DPI / 72
     pix = page.get_pixmap(dpi=DPI, clip=clip, colorspace=pymupdf.csGRAY)
@@ -30,6 +45,7 @@ def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, flo
     rows = np.flatnonzero(img.mean(axis=1) > 0.5)
 
     def runs(idx: np.ndarray) -> list[float]:
+        """Mean index of each run of consecutive indices."""
         groups = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
         return [float(g.mean()) for g in groups if len(g)]
 
@@ -44,7 +60,16 @@ def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, flo
 
 
 def extract(pdf: Path) -> list[dict]:
-    """Returns one row per marker: sheet, epoch, page, position on the page and in SWEREF 99 TM."""
+    """Returns one row per marker: sheet, epoch, page, position on the page and in SWEREF 99 TM.
+
+    Args:
+        pdf: Path to the 2005 report.
+
+    Returns:
+        One dict per marker with the keys sheet (code), epoch ('1940', '1980' or '2000'), page
+        (1-based), x_pt and y_pt (glyph centre in PDF points, rounded to 0.01) and easting and
+        northing (SWEREF 99 TM metres, rounded to 0.1 m). No offset is applied.
+    """
     doc = pymupdf.open(pdf)
     rows: list[dict] = []
     for page in doc:
@@ -102,7 +127,18 @@ OFFSET_M = (15.0, -44.0)
 
 
 def load_points(points_csv: Path, sheet: str, epoch: str, apply_offset: bool = True) -> np.ndarray:
-    """Reference points of one sheet and epoch as an (n, 2) array of SWEREF 99 TM coordinates."""
+    """Reference points of one sheet and epoch as an (n, 2) array of SWEREF 99 TM coordinates.
+
+    Args:
+        points_csv: CSV written by write_points.
+        sheet: Economic map sheet code.
+        epoch: '1940', '1980' or '2000'.
+        apply_offset: Whether to add OFFSET_M to every point.
+
+    Returns:
+        (n, 2) array of easting, northing in metres; (0, 2) when the sheet and epoch have no
+        points.
+    """
     with points_csv.open(encoding="utf-8") as fh:
         pts = np.array(
             [
@@ -115,7 +151,13 @@ def load_points(points_csv: Path, sheet: str, epoch: str, apply_offset: bool = T
 
 
 def write_points(rows: list[dict], path: Path) -> None:
-    """Writes extracted rows as CSV."""
+    """Writes extracted rows as CSV.
+
+    Args:
+        rows: Rows as returned by extract; must not be empty, since the header is taken from
+            the first row's keys.
+        path: Output file; missing parent directories are created.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
