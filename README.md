@@ -11,9 +11,9 @@ This project counts small waters by machine in Skåne's 1940s aerial photographs
 
 Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. Länsstyrelsen i Skåne's 2005 report on them describes two functions: they keep up biological diversity by giving plants and animals places to live, feed and spread, and they remove nitrogen from the water that runs through them. Its introduction also describes how small waters and wetlands in southern Sweden were ditched and drained to gain arable land as large-scale farming grew.
 
-The report counted every small water by hand in thirty map sheets of 5 × 5 km, the squares of the economic map grid (*rutor* in the report). In the 26 sheets this project reads from it, the count fell from 2,218 in the 1940s to 967 in the 1980s, then rose to 1,198 by the 2000s.
+The report counted every small water by hand in thirty map sheets of 5 × 5 km, the squares of the economic map grid (*rutor* in the report). Across them, its table A.3 shows the count falling from 2,529 in the 1940s to 1,143 in the 1980s, then rising to 1,400 by the 2000s.
 
-The total area of the small waters did not follow the count. Across all thirty sheets the report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
+The total area of the small waters did not follow the count. The report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
 
 The machine count uses Lund University's 1940s aerial photographs of Skåne, so that it can be repeated for the whole county.
 
@@ -21,7 +21,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 
 | Step | State |
 |---|---|
-| Reference: every small water in the 2005 report as a point | Done. 2,218 points for the 1940s, 967 for the 1980s and 1,198 for the 2000s in 26 of the report's 30 sheets |
+| Reference: every small water in the 2005 report as a point | Done. 2,529 points for the 1940s, 1,144 for the 1980s and 1,402 for the 2000s in all 30 sheets |
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
 | Learned model trained on the reference points | Done, first run. Finds 22 to 24 % of the report's points on the test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | Second model | Planned. The protocol, written before training, adds four untouched test sheets, cross-validation on the other 23 and an optional local relief band from Lantmäteriet's terrain model: [docs/model_protocol_v2.md](docs/model_protocol_v2.md) |
@@ -31,7 +31,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 
 Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in its sheets from orthophotos of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per sheet. Its figure A.1 draws each small water as a symbol in a map panel per sheet.
 
-The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 21 of the 26 sheets it finds, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
+The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 25 of the 30 sheets, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
 
 The printed points sit about 15 m west and 44 m north of the same objects in Lund's photographs. That offset was fixed on one sheet and confirmed on two others. With it applied, the points land on open water, field islands, tree clumps around ponds and dark gaps in woodland.
 
@@ -94,7 +94,7 @@ Run the scripts from the repository root; their default paths are relative to it
 | `src/skanska_smavatten/evaluation.py` | Sheet-level and point-level comparison with the report |
 | `src/skanska_smavatten/sheets.py` | Per-sheet image, mask and label points for training |
 | `src/skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
-| `config/` | Baseline thresholds, model settings and split, and the report's table A.3 values for the evaluated sheets |
+| `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
 | `docs/` | Protocols, written before each run, results, and the README figure in `docs/img/` |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). The one exception is the README figure, made from Lund's photographs. Lantmäteriet lifted all restrictions on their use and distribution in 2014; the credit is printed in the figure.

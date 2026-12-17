@@ -21,11 +21,14 @@ DPI = 600
 
 
 def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, float, float, float]:
-    """Returns the panel frame (x0, y0, x1, y1) in points; the label sits right of the frame's top.
+    """Returns the panel frame (x0, y0, x1, y1) in points; the label sits right of the frame.
 
-    A clip reaching 175 points left of the label, from 15 points above it to 165 points below,
+    A clip reaching 175 points left of the label, from 60 points above it to 175 points below,
     is rendered at DPI in grey. Rows and columns in which more than half the pixels are darker
-    than 100 are taken as frame lines.
+    than 100 are taken as frame lines. The outermost columns are the frame's sides. The top and
+    bottom are the pair of rows whose distance differs least from the frame's width, and among
+    pairs within 2 points of it, the pair whose top is closest to the label's top. On most pages
+    the label is level with the frame's top; on page 61 it sits up to about 46 points lower.
 
     Args:
         page: PDF page holding the panel.
@@ -37,7 +40,7 @@ def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, flo
     Raises:
         RuntimeError: If fewer than two lines are found in either direction.
     """
-    clip = pymupdf.Rect(label_bbox.x0 - 175, label_bbox.y0 - 15, label_bbox.x0 + 2, label_bbox.y0 + 165)
+    clip = pymupdf.Rect(label_bbox.x0 - 175, label_bbox.y0 - 60, label_bbox.x0 + 2, label_bbox.y0 + 175)
     scale = DPI / 72
     pix = page.get_pixmap(dpi=DPI, clip=clip, colorspace=pymupdf.csGRAY)
     img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width) < 100
@@ -53,9 +56,13 @@ def find_frame(page: pymupdf.Page, label_bbox: pymupdf.Rect) -> tuple[float, flo
     if len(xs) < 2 or len(ys) < 2:
         raise RuntimeError(f"No frame found near {label_bbox}")
     x0, x1 = clip.x0 + xs[0] / scale, clip.x0 + xs[-1] / scale
-    # Panels may touch the one above; the frame's top line is level with the label's top.
-    top = min((clip.y0 + y / scale for y in ys), key=lambda y: abs(y - label_bbox.y0))
-    bottom = min((clip.y0 + y / scale for y in ys), key=lambda y: abs((y - top) - (x1 - x0)))
+    lines = [clip.y0 + y / scale for y in ys]
+    pairs = [(top, bottom) for i, top in enumerate(lines) for bottom in lines[i + 1 :]]
+    fit = [p for p in pairs if abs((p[1] - p[0]) - (x1 - x0)) <= 2]
+    if fit:
+        top, bottom = min(fit, key=lambda p: abs(p[0] - label_bbox.y0))
+    else:
+        top, bottom = min(pairs, key=lambda p: abs((p[1] - p[0]) - (x1 - x0)))
     return x0, top, x1, bottom
 
 
