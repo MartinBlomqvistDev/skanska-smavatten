@@ -1,10 +1,14 @@
-"""Runs the rule-based baseline on one economic map sheet.
+"""Runs the rule-based baseline on economic map sheets.
 
-Writes every candidate with its features (candidates.csv), the accepted detections
+Writes, per sheet, every candidate with its features (candidates.csv), the accepted detections
 (detections.geojson), a summary per size class (summary.json) and optional contact sheets.
 
+With --model-config, the training and validation sheets of that model configuration are added.
+Their candidates are what pipeline/05_prepare_sheets.py measures each sheet's offset against.
+
 Usage:
-    python pipeline/03_baseline.py 2D9h --config config/baseline.yaml --chips 60
+    python pipeline/03_baseline.py 2D9h 3D4g 3D6i --chips 60
+    python pipeline/03_baseline.py --model-config config/model.yaml --out out/candidates
 """
 
 import argparse
@@ -18,25 +22,22 @@ import yaml
 from skanska_smavatten.baseline import MARGIN_M, BaselineConfig, Candidate, detect, size_class, write_chips
 from skanska_smavatten.geo import sheet_bbox_sweref
 from skanska_smavatten.imagery import load_window
+from skanska_smavatten.sheets import split_sheets
 
 
-def main() -> None:
-    """Runs the baseline on the sheet given on the command line and writes its outputs."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sheet")
-    parser.add_argument("--config", type=Path, default=Path("config/baseline.yaml"))
-    parser.add_argument("--tif-dir", type=Path, default=Path("data/lund1940/tif"))
-    parser.add_argument("--out", type=Path, default=Path("out/baseline"))
-    parser.add_argument("--chips", type=int, default=0, help="chips per contact sheet, 0 for none")
-    parser.add_argument("--seed", type=int, default=20261211)
-    args = parser.parse_args()
+def run_sheet(sheet: str, cfg: BaselineConfig, args: argparse.Namespace) -> None:
+    """Runs the baseline on one sheet and writes its outputs under args.out / sheet.
 
-    cfg = BaselineConfig(**yaml.safe_load(args.config.read_text(encoding="utf-8")))
-    out = args.out / args.sheet
+    Args:
+        sheet: Economic map sheet code.
+        cfg: Baseline parameters.
+        args: Parsed command line, for the image directory, output directory, chips and seed.
+    """
+    out = args.out / sheet
     out.mkdir(parents=True, exist_ok=True)
 
-    img, transform = load_window(args.tif_dir, sheet_bbox_sweref(args.sheet, margin_m=MARGIN_M))
-    candidates, labels, noise = detect(img, transform, args.sheet, cfg)
+    img, transform = load_window(args.tif_dir, sheet_bbox_sweref(sheet, margin_m=MARGIN_M))
+    candidates, labels, noise = detect(img, transform, sheet, cfg)
     inside = [c for c in candidates if c.inside_sheet]
     accepted = [c for c in inside if c.accepted]
 
@@ -65,7 +66,7 @@ def main() -> None:
     for c in accepted:
         by_class.setdefault(size_class(c.area_m2), []).append(c.area_m2)
     summary = {
-        "sheet": args.sheet,
+        "sheet": sheet,
         "config": cfg.model_dump(),
         "noise_sigma": noise,
         "candidates_inside": len(inside),
@@ -95,6 +96,29 @@ def main() -> None:
         near = [c for c in inside if not c.accepted and c.area_m2 >= cfg.min_area_m2 and len(c.reasons.split(";")) == 1]
         pick = rng.choice(len(near), size=min(args.chips, len(near)), replace=False) if near else []
         write_chips(out / "chips_near_miss.png", img, transform, labels, [near[i] for i in pick])
+
+
+def main() -> None:
+    """Runs the baseline on every requested sheet."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sheets", nargs="*")
+    parser.add_argument(
+        "--model-config", type=Path, help="add the training and validation sheets of this model configuration"
+    )
+    parser.add_argument("--config", type=Path, default=Path("config/baseline.yaml"))
+    parser.add_argument("--tif-dir", type=Path, default=Path("data/lund1940/tif"))
+    parser.add_argument("--out", type=Path, default=Path("out/baseline"))
+    parser.add_argument("--chips", type=int, default=0, help="chips per contact sheet, 0 for none")
+    parser.add_argument("--seed", type=int, default=20261211)
+    args = parser.parse_args()
+    sheets = list(args.sheets)
+    if args.model_config:
+        sheets += split_sheets(args.model_config, ("train", "validation"))
+    if not sheets:
+        parser.error("give sheet codes or --model-config")
+    cfg = BaselineConfig(**yaml.safe_load(args.config.read_text(encoding="utf-8")))
+    for sheet in dict.fromkeys(sheets):
+        run_sheet(sheet, cfg, args)
 
 
 if __name__ == "__main__":
