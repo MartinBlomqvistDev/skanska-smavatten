@@ -1,6 +1,6 @@
-"""Extracts pond positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
+"""Extracts small-water positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
 
-The figure draws one 5 x 5 km panel per square. Each small water is a marker glyph placed as
+The figure draws one 5 x 5 km panel per sheet. Each small water is a marker glyph placed as
 text in the font ESRIDefaultMarker: '#*' for the 1940s, '!(' for the 1980s and '")' for the
 2000s. Panel frames are found in a high-resolution rendering; glyph centres are mapped linearly
 to the RT90 sheet. Position accuracy is limited by the print: one point is about 33 m.

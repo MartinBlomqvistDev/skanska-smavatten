@@ -2,7 +2,7 @@
 
 Run 2026-12-11 with `config/baseline.yaml` (sha256 prefix `97b7e3093c30ae69`), following [baseline_protocol.md](baseline_protocol.md).
 
-## Square level
+## Sheet level
 
 | Sheet | Role | Report count | Detected | Count error | Report area (m²) | Detected area (m²) |
 |---|---|---|---|---|---|---|
