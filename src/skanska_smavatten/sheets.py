@@ -177,13 +177,14 @@ def load_sheet(path: Path) -> SheetData:
     )
 
 
-def split_sheets(config: Path, roles: tuple[str, ...]) -> list[str]:
+def split_sheets(config: Path, roles: tuple[str, ...] | None = None) -> list[str]:
     """Sheet codes of the given roles in a model configuration.
 
     Args:
         config: A model configuration such as config/model.yaml, with a `split` mapping of role to
-            sheet codes.
-        roles: Roles to include, such as ("train", "validation", "test").
+            sheet codes. A role may also hold a list of lists, as development_folds does in
+            config/model_v2.yaml.
+        roles: Roles to include, such as ("train", "validation", "test"); None for every role.
 
     Returns:
         The sheet codes in configuration order, each once.
@@ -192,4 +193,8 @@ def split_sheets(config: Path, roles: tuple[str, ...]) -> list[str]:
         KeyError: If a role is not in the configuration's split.
     """
     split = yaml.safe_load(config.read_text(encoding="utf-8"))["split"]
-    return list(dict.fromkeys(sheet for role in roles for sheet in split[role]))
+    codes = []
+    for role in split if roles is None else roles:
+        for item in split[role]:
+            codes.extend(item if isinstance(item, list) else [item])
+    return list(dict.fromkeys(codes))
