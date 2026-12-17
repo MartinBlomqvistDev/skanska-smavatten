@@ -1421,7 +1421,7 @@ figures = [
 
 [package.metadata]
 requires-dist = [
-    { name = "affine", specifier = ">=2.4" },
+    { name = "affine", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10.0" },
     { name = "pydantic", specifier = ">=2.7" },
