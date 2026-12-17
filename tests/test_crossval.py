@@ -16,7 +16,6 @@ from skanska_smavatten.crossval import (
     choose_threshold,
     forest_correlation,
     inside_mask,
-    match_pairs,
     peaks_by_threshold,
     score_sheet,
     select_b,
@@ -24,7 +23,7 @@ from skanska_smavatten.crossval import (
     summarise,
     surviving_mask,
 )
-from skanska_smavatten.model import find_peaks, match_count, render_heatmap
+from skanska_smavatten.model import find_peaks, render_heatmap
 from skanska_smavatten.sheets import SheetData, save_sheet, world_to_pixels
 
 OFFSET = (15.0, -44.0)
@@ -97,17 +96,6 @@ def test_sheet_survival_follows_the_prepared_points(tmp_path: Path) -> None:
     shuffled = rows[:5][::-1] + rows[5:]
     with pytest.raises(ValueError, match="line up"):
         sheet_survival(_write_points(shuffled, tmp_path / "shuffled.csv"), data, 50)
-
-
-def test_match_pairs_agrees_with_match_count() -> None:
-    rng = np.random.default_rng(0)
-    for _ in range(200):
-        det = rng.uniform(0, 100, (rng.integers(0, 15), 3))
-        ref = rng.uniform(0, 100, (rng.integers(0, 15), 2))
-        det_idx, ref_idx = match_pairs(det, ref, 25)
-        assert len(det_idx) == len(ref_idx) == match_count(det, ref, 25)
-        assert len(set(det_idx)) == len(det_idx) and len(set(ref_idx)) == len(ref_idx)
-        assert (np.hypot(*(det[det_idx, :2] - ref[ref_idx]).T) <= 25).all()
 
 
 def test_inside_mask_rounds_and_clips() -> None:

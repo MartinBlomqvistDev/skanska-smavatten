@@ -9,11 +9,10 @@ from pathlib import Path
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, computed_field, model_validator
-from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 
-from skanska_smavatten.model import find_peaks, scores
+from skanska_smavatten.model import find_peaks, match_pairs, scores
 from skanska_smavatten.reference import load_points
 from skanska_smavatten.sheets import SheetData, world_to_pixels
 
@@ -64,31 +63,6 @@ def sheet_survival(points_csv: Path, data: SheetData, radius_m: float) -> np.nda
         raise ValueError(f"the 1940s points of {data.sheet} in {points_csv} do not line up with its prepared points")
     later = load_points(points_csv, data.sheet, "2000", apply_offset=False)
     return surviving_mask(printed, later, radius_m)
-
-
-def match_pairs(detections: np.ndarray, references: np.ndarray, radius: float) -> tuple[np.ndarray, np.ndarray]:
-    """Largest one-to-one matching of detections to references within radius, as index pairs.
-
-    The matching is the one that match_count in skanska_smavatten.model counts: a linear sum
-    assignment in which pairs farther apart than radius cost 1e6. Among the largest matchings it
-    takes one with the smallest summed distance.
-
-    Args:
-        detections: (n, >=2) array; the first two columns are the position.
-        references: (m, >=2) array; the first two columns are the position.
-        radius: Largest distance at which a pair counts as matched.
-
-    Returns:
-        Indices into detections and into references of the matched pairs, as two int arrays of
-        equal length; both empty when either input is empty.
-    """
-    if len(detections) == 0 or len(references) == 0:
-        return np.zeros(0, dtype=int), np.zeros(0, dtype=int)
-    d = np.hypot(*(detections[:, None, :2] - references[None, :, :2]).transpose(2, 0, 1))
-    cost = np.where(d <= radius, d, 1e6)
-    rows, cols = linear_sum_assignment(cost)
-    ok = cost[rows, cols] <= radius
-    return rows[ok], cols[ok]
 
 
 def inside_mask(points: np.ndarray, mask: np.ndarray) -> np.ndarray:

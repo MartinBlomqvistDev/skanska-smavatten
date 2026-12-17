@@ -2,6 +2,8 @@ import numpy as np
 import pytest
 import torch
 from affine import Affine
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import maximum_bipartite_matching
 
 from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
 from skanska_smavatten.model import (
@@ -10,6 +12,7 @@ from skanska_smavatten.model import (
     find_peaks,
     focal_loss,
     match_count,
+    match_pairs,
     normalise,
     predict_sheet,
     render_heatmap,
@@ -66,6 +69,22 @@ def test_match_count_is_one_to_one() -> None:
     ref = np.array([[0.5, 0.0], [200.0, 200.0]])
     assert match_count(det, ref, radius=25) == 1
     assert scores(3, 2, 1) == pytest.approx({"precision": 1 / 3, "recall": 0.5, "f1": 0.4})
+
+
+def test_match_pairs_is_a_largest_matching() -> None:
+    # Matching the closest pair first would leave the other detection without a reference.
+    det_idx, ref_idx = match_pairs(np.array([[0.0, 0.0], [0.0, 30.0]]), np.array([[0.0, 10.0], [0.0, -20.0]]), 25)
+    assert sorted(zip(det_idx.tolist(), ref_idx.tolist(), strict=True)) == [(0, 1), (1, 0)]
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        det = rng.uniform(0, 100, (rng.integers(0, 15), 3))
+        ref = rng.uniform(0, 100, (rng.integers(0, 15), 2))
+        det_idx, ref_idx = match_pairs(det, ref, 25)
+        within = np.hypot(*(det[:, None, :2] - ref[None, :, :]).transpose(2, 0, 1)) <= 25
+        largest = (maximum_bipartite_matching(csr_matrix(within), perm_type="column") >= 0).sum() if within.size else 0
+        assert len(det_idx) == len(ref_idx) == largest == match_count(det, ref, 25)
+        assert len(set(det_idx)) == len(det_idx) and len(set(ref_idx)) == len(ref_idx)
+        assert within[det_idx, ref_idx].all()
 
 
 def test_sheet_mask_covers_the_sheet() -> None:
