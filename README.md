@@ -103,7 +103,7 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --fore
 
 | Path | Contents |
 |---|---|
-| `pipeline/` | Numbered pipeline steps, run in order |
+| `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
 | `src/skanska_smavatten/geo.py` | Economic map sheet grid (RT90) and transforms to SWEREF 99 TM |
 | `src/skanska_smavatten/imagery.py` | Lund tile index, download and mosaicking |
 | `src/skanska_smavatten/reference.py` | Figure A.1 extraction and the frozen offset |
