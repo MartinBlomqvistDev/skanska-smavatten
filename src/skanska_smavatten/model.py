@@ -156,7 +156,7 @@ def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: i
 
     Windows of CHIP x CHIP pixels start every stride pixels, with a last one flush with the far
     edge where the stride does not land there; each is normalised on its own. Puts the model in
-    eval mode.
+    eval mode and runs it on the device its parameters are on.
 
     Args:
         model: Trained network mapping (batch, 1, CHIP, CHIP) chips to logits.
@@ -168,6 +168,7 @@ def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: i
         float32 array of the image's (rows, cols) shape with probabilities in [0, 1].
     """
     model.eval()
+    device = next(model.parameters()).device
     h, w = data.image.shape
     acc = np.zeros((h, w), dtype=np.float32)
     weight = np.zeros((h, w), dtype=np.float32)
@@ -183,7 +184,7 @@ def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: i
     for i in range(0, len(windows), batch):
         part = windows[i : i + batch]
         x = np.stack([normalise(data.image[r : r + CHIP, c : c + CHIP]) for r, c in part])[:, None]
-        prob = torch.sigmoid(model(torch.from_numpy(x))).numpy()[:, 0]
+        prob = torch.sigmoid(model(torch.from_numpy(x).to(device))).cpu().numpy()[:, 0]
         for (r, c), pr in zip(part, prob, strict=True):
             acc[r : r + CHIP, c : c + CHIP] += pr * tent
             weight[r : r + CHIP, c : c + CHIP] += tent
