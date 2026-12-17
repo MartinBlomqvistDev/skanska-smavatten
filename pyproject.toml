@@ -7,7 +7,7 @@ license = "MIT"
 authors = [{ name = "Martin Blomqvist", email = "cm.blomqvist@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
-    "affine>=2.4",
+    "affine>=3.0",
     "numpy>=2.0",
     "pillow>=10.0",
     "pydantic>=2.7",
