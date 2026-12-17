@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict
+from scipy.stats import rankdata
 
 from skanska_smavatten.reference import OFFSET_M, load_points
 
@@ -153,3 +154,27 @@ def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, 
         measured_offset_m=offset,
         measured_offset_pairs=n_pairs,
     )
+
+
+def mann_whitney_auc(positive: np.ndarray, negative: np.ndarray) -> float:
+    """Area under the ROC curve from the Mann-Whitney U statistic.
+
+    The probability that a randomly drawn positive scores higher than a randomly drawn negative,
+    with ties counted as one half.
+
+    Args:
+        positive: Scores of the positive class.
+        negative: Scores of the negative class.
+
+    Returns:
+        The AUC, from 0 to 1.
+
+    Raises:
+        ValueError: If either class is empty.
+    """
+    positive, negative = np.asarray(positive, dtype=float), np.asarray(negative, dtype=float)
+    if len(positive) == 0 or len(negative) == 0:
+        raise ValueError("Both classes need at least one score")
+    ranks = rankdata(np.concatenate([positive, negative]))  # ties get their average rank
+    u = ranks[: len(positive)].sum() - len(positive) * (len(positive) + 1) / 2
+    return float(u / (len(positive) * len(negative)))
