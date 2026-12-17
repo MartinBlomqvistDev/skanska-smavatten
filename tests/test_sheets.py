@@ -23,3 +23,15 @@ def test_split_sheets_rejects_unknown_role(tmp_path: Path) -> None:
 def test_split_sheets_reads_the_repository_config() -> None:
     sheets = split_sheets(Path("config/model.yaml"), ("train", "validation", "test"))
     assert len(sheets) == 26
+
+
+def test_split_sheets_reads_folds_and_every_role(tmp_path: Path) -> None:
+    path = tmp_path / "model_v2.yaml"
+    path.write_text("split:\n  test: [1D8h]\n  development_folds:\n    - [2C2i, 2C8i]\n    - [1C8h]\n", encoding="utf-8")
+    assert split_sheets(path, ("development_folds",)) == ["2C2i", "2C8i", "1C8h"]
+    assert split_sheets(path) == ["1D8h", "2C2i", "2C8i", "1C8h"]
+
+
+def test_split_sheets_reads_both_repository_configs() -> None:
+    assert len(split_sheets(Path("config/model.yaml"))) == 26
+    assert len(split_sheets(Path("config/model_v2.yaml"))) == 30

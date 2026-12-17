@@ -1,11 +1,12 @@
 """Downloads Lund University's 1940s aerial photo tiles that cover given economic map sheets.
 
 Existing files are skipped; one request at a time. With --config, every sheet in the model
-configuration's split is included: 59 tiles, about 5.6 GB of archives.
+configuration's split is included: 59 tiles, about 5.6 GB of archives, for the 26 sheets of
+config/model.yaml, and 64 tiles for the 30 sheets of config/model_v2.yaml.
 
 Usage:
     python pipeline/01_fetch_imagery.py 2D9h 3D4g 3D6i --out data/lund1940
-    python pipeline/01_fetch_imagery.py --config config/model.yaml
+    python pipeline/01_fetch_imagery.py --config config/model_v2.yaml
 """
 
 import argparse
@@ -24,7 +25,7 @@ def main() -> None:
     args = parser.parse_args()
     sheets = list(args.sheets)
     if args.config:
-        sheets += split_sheets(args.config, ("train", "validation", "test"))
+        sheets += split_sheets(args.config)
     if not sheets:
         parser.error("give sheet codes or --config")
     for path in download_tiles(tiles_for_sheets(fetch_grid(), list(dict.fromkeys(sheets))), args.out):
