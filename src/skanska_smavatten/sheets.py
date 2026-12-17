@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import yaml
 from affine import Affine
 from rasterio.features import rasterize
 
@@ -174,3 +175,21 @@ def load_sheet(path: Path) -> SheetData:
         offset_m=(float(z["offset_m"][0]), float(z["offset_m"][1])),
         offset_measured=bool(z["offset_measured"]),
     )
+
+
+def split_sheets(config: Path, roles: tuple[str, ...]) -> list[str]:
+    """Sheet codes of the given roles in a model configuration.
+
+    Args:
+        config: A model configuration such as config/model.yaml, with a `split` mapping of role to
+            sheet codes.
+        roles: Roles to include, such as ("train", "validation", "test").
+
+    Returns:
+        The sheet codes in configuration order, each once.
+
+    Raises:
+        KeyError: If a role is not in the configuration's split.
+    """
+    split = yaml.safe_load(config.read_text(encoding="utf-8"))["split"]
+    return list(dict.fromkeys(sheet for role in roles for sheet in split[role]))
