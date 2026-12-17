@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from skanska_smavatten.model import CHIP, UNet, focal_loss, normalise, render_heatmap
+from skanska_smavatten.model import CHIP, UNet, chip_bands, focal_loss, render_heatmap
 from skanska_smavatten.sheets import SheetData
 
 
@@ -23,9 +23,12 @@ class ChipSampler:
             at a random position inside a sheet's mask.
         jitter_px: Largest shift in pixels, per axis, of a chip centre from its reference point.
         rng: Random generator for every draw.
+        relief: Per sheet, the relief band and its validity mask on the sheet's image grid, or
+            None to train on the photo alone.
 
     Attributes:
         sheets: Training sheets.
+        relief: As given.
         positive_share: As given.
         jitter: jitter_px as given.
         rng: Random generator for every draw.
@@ -34,8 +37,21 @@ class ChipSampler:
             mask is True, at least CHIP // 2 pixels from every image edge.
     """
 
-    def __init__(self, sheets: list[SheetData], positive_share: float, jitter_px: int, rng: np.random.Generator) -> None:
+    def __init__(
+        self,
+        sheets: list[SheetData],
+        positive_share: float,
+        jitter_px: int,
+        rng: np.random.Generator,
+        relief: list[tuple[np.ndarray, np.ndarray]] | None = None,
+    ) -> None:
+        if relief is not None and (
+            len(relief) != len(sheets)
+            or any(b.shape != s.image.shape or v.shape != s.image.shape for (b, v), s in zip(relief, sheets, strict=True))
+        ):
+            raise ValueError("relief needs one band and one mask per sheet, each of the sheet's image shape")
         self.sheets = sheets
+        self.relief = relief
         self.positive_share = positive_share
         self.jitter = jitter_px
         self.rng = rng
@@ -57,21 +73,22 @@ class ChipSampler:
     def sample(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Draws one chip of CHIP x CHIP pixels, shifted where needed to stay inside the image.
 
-        The image is normalised, then scaled by a random factor in [0.8, 1.25) and shifted by a
-        random amount in [-0.3, 0.3). All three arrays get the same random rotation by a
-        multiple of 90 degrees and, with probability one half, the same left-right flip.
+        Each input band is normalised on its own. The photo band is then scaled by a random
+        factor in [0.8, 1.25) and shifted by a random amount in [-0.3, 0.3); the relief band is
+        not. Every band, the target and the mask get the same random rotation by a multiple of
+        90 degrees and, with probability one half, the same left-right flip.
 
         Returns:
-            Three (CHIP, CHIP) float32 arrays: the image, the heatmap target from the reference
-            points within 20 pixels of the chip or inside it, and the loss mask (1 inside the
-            sheet where there is a photo, 0 elsewhere).
+            Three float32 arrays: the input bands, (bands, CHIP, CHIP), with the photo first;
+            the heatmap target from the reference points within 20 pixels of the chip or inside
+            it, (CHIP, CHIP); and the loss mask, 1 inside the sheet where there is a photo and 0
+            elsewhere, (CHIP, CHIP).
         """
         i, r, c = self._centre()
         s = self.sheets[i]
         h, w = s.image.shape
         r0 = int(np.clip(r - CHIP // 2, 0, h - CHIP))
         c0 = int(np.clip(c - CHIP // 2, 0, w - CHIP))
-        img = s.image[r0 : r0 + CHIP, c0 : c0 + CHIP]
         mask = s.mask[r0 : r0 + CHIP, c0 : c0 + CHIP].astype(np.float32)
         near = s.points[
             (s.points[:, 0] > r0 - 20)
@@ -80,15 +97,16 @@ class ChipSampler:
             & (s.points[:, 1] < c0 + CHIP + 20)
         ]
         heat = render_heatmap(near - np.array([r0, c0]), (CHIP, CHIP))
-        x = normalise(img)
-        x = x * self.rng.uniform(0.8, 1.25) + self.rng.uniform(-0.3, 0.3)  # contrast and brightness
+        x = chip_bands(s.image, None if self.relief is None else self.relief[i], r0, c0)
+        x[0] = x[0] * self.rng.uniform(0.8, 1.25) + self.rng.uniform(-0.3, 0.3)  # contrast and brightness of the photo
         k = int(self.rng.integers(4))
         flip = bool(self.rng.integers(2))
-        out = []
-        for a in (x, heat, mask):
-            a = np.rot90(a, k)
-            out.append(np.ascontiguousarray(a[:, ::-1] if flip else a))
-        return out[0], out[1], out[2]
+
+        def orient(a: np.ndarray) -> np.ndarray:
+            a = np.rot90(a, k, axes=(-2, -1))
+            return np.ascontiguousarray(a[..., ::-1] if flip else a)
+
+        return orient(x), orient(heat), orient(mask)
 
     def batch(self, n: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Draws n chips with sample and stacks them.
@@ -97,11 +115,12 @@ class ChipSampler:
             n: Number of chips.
 
         Returns:
-            Images, heatmap targets and loss masks, each a (n, 1, CHIP, CHIP) float32 tensor.
+            Input bands as a (n, bands, CHIP, CHIP) float32 tensor, then heatmap targets and
+            loss masks, each a (n, 1, CHIP, CHIP) float32 tensor.
         """
         xs, ys, ms = zip(*(self.sample() for _ in range(n)), strict=True)
         return (
-            torch.from_numpy(np.stack(xs)[:, None]),
+            torch.from_numpy(np.stack(xs)),
             torch.from_numpy(np.stack(ys)[:, None]),
             torch.from_numpy(np.stack(ms)[:, None]),
         )
@@ -184,6 +203,7 @@ def train_run(
     samples_per_epoch: int,
     until: datetime | None = None,
     log: Callable[[str], None] = print,
+    relief: list[tuple[np.ndarray, np.ndarray]] | None = None,
 ) -> UNet | None:
     """Trains one model for a fixed number of epochs and keeps the last one, resuming if stopped.
 
@@ -203,6 +223,8 @@ def train_run(
         until: Local time after which no new epoch starts if the last epoch's duration says it
             would end later. None trains to the end.
         log: Receives one JSON line per epoch.
+        relief: Per training sheet, the relief band and its validity mask on the sheet's image
+            grid; the network then takes two input bands. None trains on the photo alone.
 
     Returns:
         The trained network in eval mode on device, or None if the run stopped at until.
@@ -210,8 +232,8 @@ def train_run(
     out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg["seed"])
     rng = np.random.default_rng(cfg["seed"])
-    sampler = ChipSampler(sheets, cfg["positive_share"], cfg["jitter_px"], rng)
-    model = UNet(cfg["base_width"]).to(device)
+    sampler = ChipSampler(sheets, cfg["positive_share"], cfg["jitter_px"], rng, relief)
+    model = UNet(cfg["base_width"], bands=1 if relief is None else 2).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"], weight_decay=cfg["weight_decay"])
     steps = samples_per_epoch // cfg["batch_size"]
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg["learning_rate"], total_steps=epochs * steps)

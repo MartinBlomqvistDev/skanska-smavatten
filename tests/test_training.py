@@ -10,8 +10,10 @@ import torch
 import yaml
 from affine import Affine
 
+from skanska_smavatten.model import CHIP
+from skanska_smavatten.relief import ReliefData, save_relief
 from skanska_smavatten.sheets import SheetData, save_sheet
-from skanska_smavatten.training import deadline, fold_sheets, resolve_device, train_run
+from skanska_smavatten.training import ChipSampler, deadline, fold_sheets, resolve_device, train_run
 
 CFG = {
     "seed": 1,
@@ -31,6 +33,29 @@ def _sheet(code: str, seed: int) -> SheetData:
     for r, c in points.astype(int):
         image[r - 3 : r + 4, c - 3 : c + 4] = 20  # a dark spot at each point
     return SheetData(code, image, np.ones((320, 320), bool), Affine.identity(), points, (0.0, 0.0), False)
+
+
+def test_sampler_turns_the_relief_band_with_the_photo() -> None:
+    s = _sheet("x", 0)
+    band = s.image.astype(np.float32) * 0.01  # the relief band is the photo, scaled
+    sampler = ChipSampler([s], 0.5, 20, np.random.default_rng(3), [(band, np.ones(s.image.shape, bool))])
+    for _ in range(8):
+        x, heat, mask = sampler.sample()
+        assert x.shape == (2, CHIP, CHIP) and heat.shape == mask.shape == (CHIP, CHIP)
+        slope, intercept = np.polyfit(x[1].ravel(), x[0].ravel(), 1)  # the photo got contrast and brightness only
+        assert np.allclose(x[0], slope * x[1] + intercept, atol=1e-4) and 0.8 <= slope < 1.25
+    photo_only = ChipSampler([s], 0.5, 20, np.random.default_rng(3)).sample()[0]
+    assert photo_only.shape == (1, CHIP, CHIP)
+    with pytest.raises(ValueError, match="one band and one mask per sheet"):
+        ChipSampler([s], 0.5, 20, np.random.default_rng(3), [(band[:-1], np.ones(s.image.shape, bool))])
+
+
+def test_sampler_leaves_the_relief_band_unscaled() -> None:
+    s = _sheet("x", 0)
+    band = np.random.default_rng(1).normal(0, 1, s.image.shape).astype(np.float32)
+    valid = np.ones(s.image.shape, bool)
+    x = ChipSampler([s], 0.0, 20, np.random.default_rng(4), [(band, valid)]).sample()[0]
+    assert abs(float(x[1].mean())) < 1e-4 and float(x[1].std()) == pytest.approx(1.0, abs=2e-3)  # std + 1e-3 in normalise
 
 
 def test_fold_sheets_holds_out_one_fold() -> None:
@@ -110,8 +135,76 @@ def test_protocol2_fold_run_end_to_end(tmp_path: Path) -> None:
     assert run["smoke_test"] and run["device"] == "cpu" and run["epochs"] == 1
     heat = np.load(run_dir / "heat" / "s3.npz")["heat"]
     assert heat.shape == (320, 320) and np.isfinite(heat).all()
-    variant_b = subprocess.run([*command[:-6], "--fold", "1", "--variant", "B"], capture_output=True, text=True)
-    assert variant_b.returncode != 0 and "photo band" in variant_b.stderr
+    assert run["bands"] == ["photo"]
+
+
+def _variant_b_setup(tmp_path: Path) -> list[str]:
+    prepared, relief = tmp_path / "prepared", tmp_path / "relief"
+    folds = [["s1", "s2"], ["s3"]]
+    for i, code in enumerate(c for fold in folds for c in fold):
+        s = _sheet(code, i)
+        save_sheet(s, prepared / f"{code}.npz")
+        band = np.where(s.image < 50, -1.0, 0.0).astype(np.float32)  # the dark spots lie in hollows
+        save_relief(ReliefData(code, band, np.ones(s.image.shape, bool), s.transform, 25.0, ("t",)), relief / f"{code}.npz")
+    cfg = {
+        **CFG,
+        "split": {"test": [], "secondary_evaluation": [], "development_folds": folds},
+        "epochs": 30,
+        "samples_per_epoch": 2048,
+        "device": "cpu",
+        "variants": {"A": {"bands": ["photo"]}, "B": {"bands": ["photo", "relief"]}},
+        "relief": {"smoothing_sigma_m": 25},
+    }
+    config = tmp_path / "model_v2.yaml"
+    config.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    command = [sys.executable, "pipeline/06_train.py", "--config", str(config), "--prepared", str(prepared)]
+    command += ["--relief", str(relief), "--out", str(tmp_path / "out"), "--variant", "B", "--fold", "2"]
+    return [*command, "--epochs", "1", "--samples-per-epoch", "8"]
+
+
+def _gating(tmp_path: Path, passed: bool) -> None:
+    (tmp_path / "out").mkdir(exist_ok=True)
+    result = {"auc": 0.7 if passed else 0.55, "passed": passed}
+    (tmp_path / "out" / "gating_check.json").write_text(json.dumps(result), encoding="utf-8")
+
+
+def test_variant_b_waits_for_a_passed_gating_check(tmp_path: Path) -> None:
+    command = _variant_b_setup(tmp_path)
+    missing = subprocess.run(command, capture_output=True, text=True)
+    assert missing.returncode != 0 and "only after pipeline/11_gating_check.py passes" in missing.stderr
+    _gating(tmp_path, passed=False)
+    failed = subprocess.run(command, capture_output=True, text=True)
+    assert failed.returncode != 0 and "did not pass (AUC 0.55)" in failed.stderr
+    assert not (tmp_path / "out" / "smoke" / "B").exists()
+
+
+def test_variant_b_trains_on_both_bands(tmp_path: Path) -> None:
+    command = _variant_b_setup(tmp_path)
+    _gating(tmp_path, passed=True)
+    subprocess.run(command, check=True, capture_output=True)
+    run_dir = tmp_path / "out" / "smoke" / "B" / "fold2"
+    run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    assert run["variant"] == "B" and run["bands"] == ["photo", "relief"] and run["held_out_sheets"] == ["s3"]
+    first = torch.load(run_dir / "model.pt")["down.0.0.weight"]
+    assert first.shape[1] == 2
+    heat = np.load(run_dir / "heat" / "s3.npz")["heat"]
+    assert heat.shape == (320, 320) and np.isfinite(heat).all()
+
+
+def test_variant_b_refuses_a_relief_band_on_another_grid(tmp_path: Path) -> None:
+    command = _variant_b_setup(tmp_path)
+    _gating(tmp_path, passed=True)
+    s = _sheet("s1", 0)
+    shifted = Affine.translation(1.0, 0.0)
+    band = np.zeros(s.image.shape, np.float32)
+    save_relief(ReliefData("s1", band, np.ones(s.image.shape, bool), shifted, 25.0, ("t",)), tmp_path / "relief" / "s1.npz")
+    wrong_grid = subprocess.run(command, capture_output=True, text=True)
+    assert wrong_grid.returncode != 0 and "does not lie on the grid" in wrong_grid.stderr
+    save_relief(
+        ReliefData("s1", band, np.ones(s.image.shape, bool), s.transform, 10.0, ("t",)), tmp_path / "relief" / "s1.npz"
+    )
+    wrong_sigma = subprocess.run(command, capture_output=True, text=True)
+    assert wrong_sigma.returncode != 0 and "smoothed with sigma 10.0 m" in wrong_sigma.stderr
 
 
 def test_protocol1_still_runs(tmp_path: Path) -> None:

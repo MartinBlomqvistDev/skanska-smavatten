@@ -42,22 +42,50 @@ def render_heatmap(points: np.ndarray, shape: tuple[int, int], sigma: float = SI
     return heat
 
 
-def normalise(chip: np.ndarray) -> np.ndarray:
-    """Scales a chip to zero mean and unit standard deviation over its valid pixels.
+def normalise(chip: np.ndarray, valid: np.ndarray | None = None) -> np.ndarray:
+    """Scales a chip of one band to zero mean and unit standard deviation over its valid pixels.
 
     Args:
-        chip: 2-D photo chip in grey levels, 0 where there is no photo.
+        chip: 2-D chip of one band: the photo in grey levels, 0 where there is no photo, or the
+            relief band in metres.
+        valid: Boolean array of the same shape, True where the band has data. None takes the
+            photo's rule: valid where chip > 0.
 
     Returns:
-        float32 array of the same shape, 0 at pixels without a photo, and all zeros when fewer
-        than 16 pixels have a photo.
+        float32 array of the same shape, 0 at invalid pixels, and all zeros when fewer than 16
+        pixels are valid.
     """
     x = chip.astype(np.float32)
-    valid = chip > 0
+    valid = chip > 0 if valid is None else valid
     if valid.sum() < 16:
         return np.zeros_like(x)
     mean, std = x[valid].mean(), x[valid].std() + 1e-3
     return np.where(valid, (x - mean) / std, 0.0).astype(np.float32)
+
+
+def chip_bands(
+    image: np.ndarray, relief: tuple[np.ndarray, np.ndarray] | None, r0: int, c0: int, size: int = CHIP
+) -> np.ndarray:
+    """The normalised input bands of one window, the photo first and the relief band second.
+
+    Each band is normalised on its own with normalise, as protocol 2 sets for variant B.
+
+    Args:
+        image: Photo of the sheet, uint8, 0 where there is no photo.
+        relief: The sheet's relief band and its validity mask on the photo's grid, or None for
+            the photo alone.
+        r0: First row of the window.
+        c0: First column of the window.
+        size: Side of the window in pixels.
+
+    Returns:
+        float32 array of shape (bands, size, size), with one band without relief and two with it.
+    """
+    bands = [normalise(image[r0 : r0 + size, c0 : c0 + size])]
+    if relief is not None:
+        band, valid = relief
+        bands.append(normalise(band[r0 : r0 + size, c0 : c0 + size], valid[r0 : r0 + size, c0 : c0 + size]))
+    return np.stack(bands)
 
 
 def _block(c_in: int, c_out: int) -> nn.Sequential:
@@ -73,12 +101,13 @@ def _block(c_in: int, c_out: int) -> nn.Sequential:
 
 
 class UNet(nn.Module):
-    """Four-level U-Net with one input band and one output logit per pixel.
+    """Four-level U-Net with one output logit per pixel.
 
     The output bias starts at -4, so initial probabilities are near the background rate.
 
     Args:
         base: Channels at the first level; each level below doubles them.
+        bands: Input bands: 1 for the photo, 2 for the photo and the relief band.
 
     Attributes:
         down: Encoder blocks, base to 8 * base channels.
@@ -88,11 +117,11 @@ class UNet(nn.Module):
         head: 1 x 1 convolution to one logit channel.
     """
 
-    def __init__(self, base: int = 16) -> None:
+    def __init__(self, base: int = 16, bands: int = 1) -> None:
         super().__init__()
         widths = [base, base * 2, base * 4, base * 8]
         self.down = nn.ModuleList()
-        c = 1
+        c = bands
         for w in widths:
             self.down.append(_block(c, w))
             c = w
@@ -111,7 +140,7 @@ class UNet(nn.Module):
         """Runs the network on a batch of normalised chips.
 
         Args:
-            x: (batch, 1, H, W) float tensor, with H and W divisible by 16.
+            x: (batch, bands, H, W) float tensor, with H and W divisible by 16.
 
         Returns:
             (batch, 1, H, W) tensor of logits.
@@ -151,7 +180,13 @@ def focal_loss(logits: torch.Tensor, target: torch.Tensor, mask: torch.Tensor) -
 
 
 @torch.no_grad()
-def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: int = 16) -> np.ndarray:
+def predict_sheet(
+    model: nn.Module,
+    data: SheetData,
+    stride: int = 192,
+    batch: int = 16,
+    relief: tuple[np.ndarray, np.ndarray] | None = None,
+) -> np.ndarray:
     """Probability heatmap over the whole sheet, averaging overlapping windows with a tent weight.
 
     Windows of CHIP x CHIP pixels start every stride pixels, with a last one flush with the far
@@ -159,10 +194,12 @@ def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: i
     eval mode and runs it on the device its parameters are on.
 
     Args:
-        model: Trained network mapping (batch, 1, CHIP, CHIP) chips to logits.
+        model: Trained network mapping (batch, bands, CHIP, CHIP) chips to logits.
         data: Sheet whose image is predicted; at least CHIP pixels in each dimension.
         stride: Step between window origins in pixels.
         batch: Windows per forward pass.
+        relief: The sheet's relief band and validity mask on the image grid, for a network
+            trained on both bands; None for the photo alone.
 
     Returns:
         float32 array of the image's (rows, cols) shape with probabilities in [0, 1].
@@ -183,7 +220,7 @@ def predict_sheet(model: nn.Module, data: SheetData, stride: int = 192, batch: i
     windows = [(r, c) for r in rows for c in cols]
     for i in range(0, len(windows), batch):
         part = windows[i : i + batch]
-        x = np.stack([normalise(data.image[r : r + CHIP, c : c + CHIP]) for r, c in part])[:, None]
+        x = np.stack([chip_bands(data.image, relief, r, c) for r, c in part])
         prob = torch.sigmoid(model(torch.from_numpy(x).to(device))).cpu().numpy()[:, 0]
         for (r, c), pr in zip(part, prob, strict=True):
             acc[r : r + CHIP, c : c + CHIP] += pr * tent
