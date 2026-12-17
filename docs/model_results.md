@@ -23,7 +23,7 @@ Precision is a lower bound: a detection without a report point may be a small wa
 
 The count per sheet comes within 9 to 12 % of the report on all three test sheets. This does not mean the model finds the report's small waters. Only about one detection in five lies on a report point. The count lands close because the chosen threshold gave about as many detections as report points on validation (431 against 445), which is where F1 tends to peak.
 
-The baseline found 3 to 5 % of the report points per sheet; the model finds 22 to 24 %. The baseline could at most have reached the report points that had a dark candidate within 25 m: 18 to 23 per sheet. The model finds 15 to 17.
+The baseline found 3 to 4 % of the report points per sheet; the model finds 22 to 24 %. The baseline could at most have reached the report points that had a dark candidate within 25 m: 18 to 23 per sheet. The model finds 15 to 17.
 
 Test F1 is 0.22 and validation F1 was 0.55. The gap comes from the validation pool. Scored one by one at the chosen epoch and threshold, 2C8i gives 0.77 and the other three validation sheets 0.41, 0.11 and 0.04. 2C8i holds half of the validation points. The per-sheet breakdown was computed after the test run. It changes neither the selection nor the test figures.
 
