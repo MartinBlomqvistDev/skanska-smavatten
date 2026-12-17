@@ -4,7 +4,7 @@ Writes every candidate with its features (candidates.csv), the accepted detectio
 (detections.geojson), a summary per size class (summary.json) and optional contact sheets.
 
 Usage:
-    python 03_baseline.py 2D9h --config config/baseline.yaml --chips 60
+    python pipeline/03_baseline.py 2D9h --config config/baseline.yaml --chips 60
 """
 
 import argparse

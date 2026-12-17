@@ -1,7 +1,7 @@
 """Extracts pond positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
 
 Usage:
-    python 02_extract_reference.py report.pdf --out data/reference
+    python pipeline/02_extract_reference.py report.pdf --out data/reference
 """
 
 import argparse
