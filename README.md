@@ -91,11 +91,13 @@ uv run python pipeline/01_fetch_imagery.py --config config/model_v2.yaml
 uv run python pipeline/03_baseline.py 1D8h 1D9g 2C0h 2C1e --out out/candidates
 uv run python pipeline/05_prepare_sheets.py --config config/model_v2.yaml
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1
+uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml
 ```
 
 - Step 01 adds the tiles for the four test sheets: 64 archives in all.
 - Step 03 finds the dark candidates on the test sheets. Step 05 prepares the test sheets with the frozen offset and logs the offset measured against those candidates.
 - Step 06 trains one fold per call; run it for folds 1 to 4. `--device` overrides the device in the configuration, and `--until` stops a run between epochs to resume later.
+- Step 09 scores the out-of-fold heatmaps and applies the selection rule.
 
 | Path | Contents |
 |---|---|
@@ -108,6 +110,7 @@ uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --f
 | `src/skanska_smavatten/sheets.py` | Per-sheet image, mask and label points for training |
 | `src/skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
 | `src/skanska_smavatten/training.py` | Chip sampling, cross-validation folds, device choice and resumable training runs |
+| `src/skanska_smavatten/crossval.py` | Out-of-fold scoring, surviving and vanished points, threshold choice and the selection rule of protocol 2 |
 | `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
 | `docs/` | Protocols, written before each run, results, and the README figure in `docs/img/` |
 

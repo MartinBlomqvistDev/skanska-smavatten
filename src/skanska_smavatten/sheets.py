@@ -100,6 +100,21 @@ def candidate_positions(candidates_csv: Path, min_area_m2: float = 25) -> np.nda
     return np.array([(float(r["easting"]), float(r["northing"])) for r in rows]).reshape(-1, 2)
 
 
+def world_to_pixels(world: np.ndarray, tr: Affine) -> np.ndarray:
+    """SWEREF 99 TM positions as (row, col) pixel coordinates, with integer values at pixel centres.
+
+    Args:
+        world: (n, 2) array of easting, northing in metres.
+        tr: Affine transform from (col, row) pixel coordinates to SWEREF 99 TM.
+
+    Returns:
+        (n, 2) float array of (row, col); (0, 2) when world is empty.
+    """
+    inv = ~tr
+    cols, rows = inv @ (world[:, 0], world[:, 1]) if len(world) else (np.zeros(0), np.zeros(0))
+    return np.stack([np.asarray(rows) - 0.5, np.asarray(cols) - 0.5], axis=1).reshape(-1, 2)
+
+
 def prepare_sheet(
     sheet: str, tif_dir: Path, points_csv: Path, candidates_csv: Path | None, epoch: str = "1940"
 ) -> SheetData:
@@ -125,10 +140,7 @@ def prepare_sheet(
         found, pairs = measure_offset(raw, candidate_positions(candidates_csv))
         if found is not None and pairs >= MIN_OFFSET_PAIRS:
             offset, measured = found, True
-    world = raw + np.array(offset)
-    inv = ~tr
-    cols, rows = inv * (world[:, 0], world[:, 1]) if len(world) else (np.zeros(0), np.zeros(0))
-    pixels = np.stack([np.asarray(rows) - 0.5, np.asarray(cols) - 0.5], axis=1).reshape(-1, 2)
+    pixels = world_to_pixels(raw + np.array(offset), tr)
     mask = sheet_mask(sheet, img.shape, tr) & (img > 0)
     return SheetData(sheet, img, mask, tr, pixels, (float(offset[0]), float(offset[1])), measured)
 
