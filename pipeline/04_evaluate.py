@@ -1,7 +1,7 @@
-"""Compares baseline detections on one sheet with Länsstyrelsen i Skåne's 2005 reference.
+"""Compares baseline detections on economic map sheets with Länsstyrelsen i Skåne's 2005 reference.
 
 Usage:
-    python pipeline/04_evaluate.py 2D9h
+    python pipeline/04_evaluate.py 2D9h 3D4g 3D6i
 """
 
 import argparse
@@ -11,17 +11,18 @@ from skanska_smavatten.evaluation import evaluate
 
 
 def main() -> None:
-    """Evaluates the sheet given on the command line and writes evaluation.json next to its baseline output."""
+    """Evaluates each sheet given on the command line and writes evaluation.json next to its baseline output."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sheet")
+    parser.add_argument("sheets", nargs="+")
     parser.add_argument("--baseline-dir", type=Path, default=Path("out/baseline"))
     parser.add_argument("--points", type=Path, default=Path("data/reference/report2005_points.csv"))
     parser.add_argument("--table", type=Path, default=Path("config/reference_a3.csv"))
     parser.add_argument("--epoch", default="1940")
     args = parser.parse_args()
-    result = evaluate(args.sheet, args.baseline_dir, args.points, args.table, args.epoch)
-    (args.baseline_dir / args.sheet / "evaluation.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
-    print(result.model_dump_json())
+    for sheet in args.sheets:
+        result = evaluate(sheet, args.baseline_dir, args.points, args.table, args.epoch)
+        (args.baseline_dir / sheet / "evaluation.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+        print(result.model_dump_json())
 
 
 if __name__ == "__main__":
