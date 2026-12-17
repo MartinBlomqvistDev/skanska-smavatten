@@ -1,8 +1,10 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
+from affine import Affine
 
-from skanska_smavatten.sheets import split_sheets
+from skanska_smavatten.sheets import split_sheets, world_to_pixels
 
 
 def _config(tmp_path: Path) -> Path:
@@ -35,3 +37,10 @@ def test_split_sheets_reads_folds_and_every_role(tmp_path: Path) -> None:
 def test_split_sheets_reads_both_repository_configs() -> None:
     assert len(split_sheets(Path("config/model.yaml"))) == 26
     assert len(split_sheets(Path("config/model_v2.yaml"))) == 30
+
+
+def test_world_to_pixels_puts_pixel_centres_on_integers() -> None:
+    tr = Affine(1.0, 0.0, 400_000.0, 0.0, -1.0, 6_100_000.0)
+    world = np.array([[400_005.5, 6_099_996.5], [400_000.0, 6_100_000.0], [400_002.0, 6_099_990.0]])
+    assert world_to_pixels(world, tr).tolist() == [[3.0, 5.0], [-0.5, -0.5], [9.5, 1.5]]
+    assert world_to_pixels(np.zeros((0, 2)), tr).shape == (0, 2)

@@ -9,8 +9,10 @@ import pytest
 import yaml
 from affine import Affine
 from pydantic import ValidationError
+from scipy.stats import spearmanr
 
 from skanska_smavatten.crossval import (
+    MatchCounts,
     SheetScore,
     ThresholdSummary,
     choose_threshold,
@@ -27,24 +29,25 @@ from skanska_smavatten.model import find_peaks, render_heatmap
 from skanska_smavatten.sheets import SheetData, save_sheet, world_to_pixels
 
 OFFSET = (15.0, -44.0)
-# Report points of every synthetic sheet as (row, col) pixels: four inside the mask, one outside it.
-PIXELS = np.array([[20.0, 20.0], [20.0, 90.0], [90.0, 20.0], [90.0, 90.0], [60.0, 115.0]])
+# Report points of every synthetic sheet as (row, col) pixels: the first lies outside the mask, the other four inside.
+PIXELS = np.array([[55.0, 150.0], [20.0, 20.0], [20.0, 90.0], [90.0, 20.0], [90.0, 90.0]])
+SIZE = 160
 
 
 def _sheet(code: str, x0: float) -> tuple[SheetData, list[dict]]:
-    """A 120 x 120 m sheet at 1 m per pixel, and its CSV rows for the 1940s and 2000s.
+    """A 160 x 160 m sheet at 1 m per pixel, and its CSV rows for the 1940s and 2000s.
 
-    Point 0 has a 2000s point exactly 50 m away and survives; point 1 has one 51 m away and
-    does not. Point 4 lies where the mask is False.
+    Point 0 lies where the mask is False and has a 2000s point 10 m away. Point 1 has a 2000s
+    point exactly 50 m away and survives; point 2 has one 51 m away and does not.
     """
-    tr = Affine(1.0, 0.0, x0, 0.0, -1.0, 6_100_120.0)
-    world = np.stack([x0 + PIXELS[:, 1] + 0.5, 6_100_120.0 - PIXELS[:, 0] - 0.5], axis=1)
+    tr = Affine(1.0, 0.0, x0, 0.0, -1.0, 6_100_160.0)
+    world = np.stack([x0 + PIXELS[:, 1] + 0.5, 6_100_160.0 - PIXELS[:, 0] - 0.5], axis=1)
     printed = world - np.array(OFFSET)
-    later = [printed[0] + (30.0, 40.0), printed[1] + (0.0, 51.0)]
-    mask = np.ones((120, 120), dtype=bool)
-    mask[:, 110:] = False
+    later = [printed[0] + (0.0, 10.0), printed[1] + (30.0, 40.0), printed[2] + (0.0, 51.0)]
+    mask = np.ones((SIZE, SIZE), dtype=bool)
+    mask[:, 130:] = False
     points = world_to_pixels(printed + np.array(OFFSET), tr)
-    data = SheetData(code, np.full((120, 120), 100, np.uint8), mask, tr, points, OFFSET, False)
+    data = SheetData(code, np.full((SIZE, SIZE), 100, np.uint8), mask, tr, points, OFFSET, False)
     rows_csv = [{"sheet": code, "epoch": "1940", "easting": e, "northing": n} for e, n in printed]
     rows_csv += [{"sheet": code, "epoch": "2000", "easting": e, "northing": n} for e, n in later]
     return data, rows_csv
@@ -58,11 +61,16 @@ def _write_points(rows: list[dict], path: Path) -> Path:
     return path
 
 
-def _heat(hits: list[int], false_bump: bool) -> np.ndarray:
-    """Peaks of 0.8 three pixels below the chosen report points, and optionally a 0.3 peak on none."""
-    heat = render_heatmap(PIXELS[hits] + np.array([3.0, 0.0]), (120, 120)) * 0.8
+def _heat(strong: list[int], weak: list[int] | None = None, false_bump: bool = False) -> np.ndarray:
+    """Peaks three pixels below report points: 0.8 at the strong ones, 0.35 at the weak ones.
+
+    With false_bump, a peak of 0.3 is added where there is no report point.
+    """
+    heat = render_heatmap(PIXELS[strong] + np.array([3.0, 0.0]), (SIZE, SIZE)) * 0.8
+    if weak:
+        heat = np.maximum(heat, render_heatmap(PIXELS[weak] + np.array([3.0, 0.0]), (SIZE, SIZE)) * 0.35)
     if false_bump:
-        heat = np.maximum(heat, render_heatmap(np.array([[55.0, 55.0]]), (120, 120)) * 0.3)
+        heat = np.maximum(heat, render_heatmap(np.array([[55.0, 55.0]]), (SIZE, SIZE)) * 0.3)
     return heat
 
 
@@ -92,7 +100,7 @@ def test_surviving_mask_includes_the_radius() -> None:
 def test_sheet_survival_follows_the_prepared_points(tmp_path: Path) -> None:
     data, rows = _sheet("s1", 400_000.0)
     points_csv = _write_points(rows, tmp_path / "points.csv")
-    assert sheet_survival(points_csv, data, 50).tolist() == [True, False, False, False, False]
+    assert sheet_survival(points_csv, data, 50).tolist() == [True, True, False, False, False]
     shuffled = rows[:5][::-1] + rows[5:]
     with pytest.raises(ValueError, match="line up"):
         sheet_survival(_write_points(shuffled, tmp_path / "shuffled.csv"), data, 50)
@@ -108,8 +116,9 @@ def test_inside_mask_rounds_and_clips() -> None:
 def test_score_sheet_counts_matches_per_group(tmp_path: Path) -> None:
     data, rows = _sheet("s1", 400_000.0)
     surviving = sheet_survival(_write_points(rows, tmp_path / "points.csv"), data, 50)
-    heat = _heat([0, 1, 4], false_bump=True).astype(np.float16)
+    heat = _heat([0, 1, 2], false_bump=True).astype(np.float16)
     high, low = score_sheet(heat, data, surviving, [0.5, 0.2], 25, 15)
+    # The peak at point 0 lies outside the mask; point 0 survives but is not a reference.
     assert (low.threshold, low.detections, low.references, low.matched) == (0.2, 3, 4, 2)
     assert (low.surviving, low.surviving_matched, low.vanished, low.vanished_matched) == (1, 1, 3, 1)
     assert low.recall_surviving == 1.0 and low.recall_vanished == pytest.approx(1 / 3)
@@ -137,22 +146,33 @@ def test_score_sheet_needs_metre_pixels(tmp_path: Path) -> None:
     surviving = sheet_survival(_write_points(rows, tmp_path / "points.csv"), data, 50)
     coarse = SheetData("s1", data.image, data.mask, Affine(2.0, 0.0, 0.0, 0.0, -2.0, 0.0), data.points, OFFSET, False)
     with pytest.raises(ValueError, match="1 m"):
-        score_sheet(_heat([0], False), coarse, surviving, [0.5], 25, 15)
+        score_sheet(_heat([1]), coarse, surviving, [0.5], 25, 15)
 
 
-def test_counts_must_come_from_one_matching() -> None:
-    with pytest.raises(ValidationError):
-        SheetScore(
-            sheet="s1",
-            threshold=0.5,
-            detections=10,
-            references=10,
-            matched=4,
-            surviving=5,
-            surviving_matched=1,
-            vanished=5,
-            vanished_matched=1,
-        )
+VALID = {
+    "detections": 10,
+    "references": 10,
+    "matched": 4,
+    "surviving": 5,
+    "surviving_matched": 1,
+    "vanished": 5,
+    "vanished_matched": 3,
+}
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"vanished": 6}, "add up to references"),
+        ({"vanished_matched": 1}, "add up to matched"),
+        ({"surviving": 2, "vanished": 8, "surviving_matched": 3, "vanished_matched": 1}, "cannot exceed the group"),
+        ({"detections": 3}, "cannot exceed detections"),
+    ],
+)
+def test_counts_must_come_from_one_matching(changes: dict, message: str) -> None:
+    assert MatchCounts(**VALID).f1 == pytest.approx(0.4)
+    with pytest.raises(ValidationError, match=message):
+        MatchCounts(**{**VALID, **changes})
 
 
 def test_summary_is_macro_for_f1_and_micro_for_the_pooled_scores() -> None:
@@ -238,24 +258,38 @@ def test_each_condition_alone_blocks_b(failing: int, b_matched: list[int], b_van
 
 
 def test_vanished_recall_drop_at_the_limit_holds() -> None:
-    def vanished_only(code: str, matched: int) -> SheetScore:
-        return SheetScore(
-            sheet=code,
-            threshold=0.5,
-            detections=50,
-            references=50,
-            matched=matched,
-            surviving=0,
-            surviving_matched=0,
-            vanished=50,
-            vanished_matched=matched,
-        )
-
-    a = [vanished_only("x", 25), vanished_only("y", 25)]
-    b = [vanished_only("x", 24), vanished_only("y", 24)]
+    a = [_vanished_only("x", 50, 25), _vanished_only("y", 50, 25)]
+    b = [_vanished_only("x", 50, 24), _vanished_only("y", 50, 24)]
     assert 0.5 - 0.48 > 0.02  # the drop of exactly 2 points is not exact in floating point
     selection = select_b(a, b, 0.0, 0, 0.02)
     assert selection.conditions[2].value == pytest.approx(0.02) and selection.conditions[2].holds
+
+
+def _vanished_only(code: str, references: int, matched: int) -> SheetScore:
+    return SheetScore(
+        sheet=code,
+        threshold=0.5,
+        detections=references,
+        references=references,
+        matched=matched,
+        surviving=0,
+        surviving_matched=0,
+        vanished=references,
+        vanished_matched=matched,
+    )
+
+
+def test_vanished_recall_is_compared_pooled_over_the_sheets() -> None:
+    a = [_vanished_only("x", 100, 50), _vanished_only("y", 10, 5)]
+    b = [_vanished_only("x", 100, 46), _vanished_only("y", 10, 6)]
+    # Averaged per sheet, B's recall on vanished points would rise from 0.5 to 0.53; pooled it drops by 3 / 110.
+    selection = select_b(a, b, 0.0, 0, 0.02)
+    assert selection.conditions[2].value == pytest.approx(3 / 110) and not selection.conditions[2].holds
+
+
+def test_macro_f1_gain_at_the_limit_holds() -> None:
+    selection = select_b([_vanished_only("x", 100, 50)], [_vanished_only("x", 100, 52)], 0.02, 0, 1.0)
+    assert selection.conditions[0].value == pytest.approx(0.02) and selection.conditions[0].holds
 
 
 def test_select_b_needs_the_same_sheets() -> None:
@@ -275,12 +309,11 @@ def test_forest_correlation() -> None:
 TRAINING = {"epochs": 30, "samples_per_epoch": 2048, "seed": 20261211}
 
 
-def _tree(tmp_path: Path, variants: dict[str, dict[str, list[int]]], folds_done: tuple[int, ...] = (1, 2)) -> list[str]:
+def _tree(tmp_path: Path, variants: dict[str, dict[str, dict]], folds_done: tuple[int, ...] = (1, 2)) -> list[str]:
     """Writes prepared sheets, a points CSV, a configuration and fold outputs; returns the script's arguments.
 
-    variants maps a variant to the report points its heatmap hits on each sheet. The A heatmaps
-    also carry a peak of 0.3 away from every report point. A short test run with a heatmap of the
-    wrong shape is written under smoke/, where it must not be read.
+    variants maps a variant to the keyword arguments of _heat for each sheet. A short test run
+    with a heatmap of the wrong shape is written under smoke/, where it must not be read.
     """
     folds = [["s1", "s2"], ["s3"]]
     rows = []
@@ -306,7 +339,7 @@ def _tree(tmp_path: Path, variants: dict[str, dict[str, list[int]]], folds_done:
             fold_dir = model_dir / name / f"fold{k}"
             (fold_dir / "heat").mkdir(parents=True)
             for code in folds[k - 1]:
-                heat = _heat(hits[code], false_bump=name == "A").astype(np.float16)
+                heat = _heat(**hits[code]).astype(np.float16)
                 np.savez_compressed(fold_dir / "heat" / f"{code}.npz", heat=heat)
             run = {"variant": name, "fold": str(k), "held_out_sheets": folds[k - 1], "smoke_test": False, **TRAINING}
             (fold_dir / "run.json").write_text(json.dumps({**run, "device": "cpu"}), encoding="utf-8")
@@ -327,29 +360,39 @@ def _run(args: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
     module.main()
 
 
-A_HITS = {"s1": [0, 1], "s2": [0, 1], "s3": [0, 1, 2]}
-B_HITS = {"s1": [0, 1, 2, 3], "s2": [0, 1, 2, 3], "s3": [0, 1, 2, 3]}
+# A finds two, four (weakly) and three of the four references inside the mask; B finds all four
+# on every sheet and adds a false 0.3 peak. Per sheet, A's F1 ranks differently at 0.2 and 0.5.
+A_HITS = {"s1": {"strong": [1, 2]}, "s2": {"strong": [], "weak": [1, 2, 3, 4]}, "s3": {"strong": [1, 2, 3]}}
+B_HITS = dict.fromkeys(("s1", "s2", "s3"), {"strong": [1, 2, 3, 4], "false_bump": True})
 
 
 def test_script_scores_both_variants_and_selects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     args = _tree(tmp_path, {"A": A_HITS, "B": B_HITS})
     forest = tmp_path / "forest.csv"
-    forest.write_text("sheet,forest_share\ns1,0.1\ns2,0.5\ns3,0.9\n", encoding="utf-8")
+    shares = {"s1": 0.1, "s2": 0.9, "s3": 0.5}
+    forest.write_text("sheet,forest_share\n" + "".join(f"{k},{v}\n" for k, v in shares.items()), encoding="utf-8")
     _run([*args, "--forest", str(forest)], monkeypatch)
     report = json.loads((tmp_path / "model2" / "crossval.json").read_text(encoding="utf-8"))
     a, b = report["variants"]["A"], report["variants"]["B"]
     assert report["thresholds"] == [0.2, 0.5, 0.9]
-    # A: the 0.3 peak costs precision at 0.2. B: F1 is 1 at 0.2 and 0.5, and the tie goes to 0.2.
-    assert a["chosen_threshold"] == 0.5 and b["chosen_threshold"] == 0.2
-    s1 = a["thresholds"]["0.5"]["sheets"]["s1"]
+    # A's weak peaks on s2 count only at 0.2. B's false peak costs precision at 0.2.
+    assert a["chosen_threshold"] == 0.2 and b["chosen_threshold"] == 0.5
+    s1 = a["thresholds"]["0.2"]["sheets"]["s1"]
     assert (s1["detections"], s1["references"], s1["matched"]) == (2, 4, 2)
     assert (s1["surviving"], s1["surviving_matched"], s1["vanished"], s1["vanished_matched"]) == (1, 1, 3, 1)
-    assert a["thresholds"]["0.2"]["summary"]["detections"] == 10
-    assert b["thresholds"]["0.2"]["summary"]["macro_f1"] == 1.0
+    assert a["thresholds"]["0.2"]["summary"]["detections"] == 9 and a["thresholds"]["0.5"]["summary"]["detections"] == 5
+    assert a["thresholds"]["0.2"]["summary"]["macro_f1"] == pytest.approx((2 / 3 + 1 + 6 / 7) / 3)
+    assert b["thresholds"]["0.5"]["summary"]["macro_f1"] == 1.0
     assert [f["fold"] for f in a["folds"]] == ["1", "2"]
-    assert a["forest_correlation"]["sheets"] == 3 and a["forest_correlation"]["rho"] > 0
-    assert report["selection"]["status"] == "applied" and report["selection"]["b_selected"]
-    assert [c["holds"] for c in report["selection"]["conditions"]] == [True, True, True]
+    f1_at = {t: [a["thresholds"][t]["sheets"][c]["f1"] for c in shares] for t in ("0.2", "0.5")}
+    assert spearmanr(f1_at["0.2"], list(shares.values())).statistic == pytest.approx(1.0)
+    assert spearmanr(f1_at["0.5"], list(shares.values())).statistic == pytest.approx(-0.5)
+    assert a["forest_correlation"]["rho"] == pytest.approx(1.0) and a["forest_correlation"]["sheets"] == 3
+    assert b["forest_correlation"]["rho"] is None  # B's F1 is 1 on every sheet
+    selection = report["selection"]
+    assert selection["status"] == "applied" and (selection["threshold_a"], selection["threshold_b"]) == (0.2, 0.5)
+    assert [c["value"] for c in selection["conditions"][1:2]] == [2]  # s2 is a tie and does not count for B
+    assert [c["holds"] for c in selection["conditions"]] == [True, True, True] and selection["b_selected"]
 
 
 def test_script_reports_a_alone_when_b_is_absent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
