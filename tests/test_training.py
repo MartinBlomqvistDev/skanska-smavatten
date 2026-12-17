@@ -175,6 +175,9 @@ def test_variant_b_waits_for_a_passed_gating_check(tmp_path: Path) -> None:
     _gating(tmp_path, passed=False)
     failed = subprocess.run(command, capture_output=True, text=True)
     assert failed.returncode != 0 and "did not pass (AUC 0.55)" in failed.stderr
+    (tmp_path / "out" / "gating_check.json").write_text(json.dumps({"auc": 0.55, "passed": "false"}), encoding="utf-8")
+    not_boolean = subprocess.run(command, capture_output=True, text=True)
+    assert not_boolean.returncode != 0 and "did not pass (AUC 0.55)" in not_boolean.stderr
     assert not (tmp_path / "out" / "smoke" / "B").exists()
 
 
