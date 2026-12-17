@@ -4,7 +4,7 @@ Written 2026-12-11, before any model was trained.
 
 ## Labels
 
-The 1940s points of figure A.1 in the 2005 report (`02_extract_reference.py`), 26 sheets. Each point marks one small water; the report gives no outline, so the model predicts centres.
+The 1940s points of figure A.1 in the 2005 report (`pipeline/02_extract_reference.py`), 26 sheets. Each point marks one small water; the report gives no outline, so the model predicts centres.
 
 Test sheets use the frozen offset of (+15, -44) m from [baseline_protocol.md](baseline_protocol.md). Training and validation sheets use their own offset, measured the same way (nearest dark candidate within 40 m, median, iterated) when at least 10 pairs are found, and the frozen offset otherwise. Measured offsets are logged per sheet.
 

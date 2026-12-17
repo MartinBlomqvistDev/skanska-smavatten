@@ -1,6 +1,6 @@
 # Model results: small waters in the 1940s photos
 
-Run 2026-12-17 with `config/model.yaml` on a laptop CPU, following [model_protocol.md](model_protocol.md). Training: `06_train.py`. Test: `07_test.py`.
+Run 2026-12-17 with `config/model.yaml` on a laptop CPU, following [model_protocol.md](model_protocol.md). Training: `pipeline/06_train.py`. Test: `pipeline/07_test.py`.
 
 ## Selection on validation
 

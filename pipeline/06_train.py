@@ -4,7 +4,7 @@ Each epoch writes a checkpoint and the validation F1 per threshold; the best epo
 by validation F1 are written to out/model/selection.json. The test sheets are never loaded.
 
 Usage:
-    python 06_train.py --config config/model.yaml
+    python pipeline/06_train.py --config config/model.yaml
 """
 
 import argparse

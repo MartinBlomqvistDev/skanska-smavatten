@@ -4,7 +4,7 @@ Training and validation sheets get an offset measured on the sheet from the base
 candidates (out/candidates/<sheet>/candidates.csv); test sheets keep the frozen offset.
 
 Usage:
-    python 05_prepare_sheets.py --config config/model.yaml
+    python pipeline/05_prepare_sheets.py --config config/model.yaml
 """
 
 import argparse

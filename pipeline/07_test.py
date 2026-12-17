@@ -5,7 +5,7 @@ test sheet, and writes per-sheet detections and a summary. Run it once; the prot
 tuning on its result.
 
 Usage:
-    python 07_test.py --config config/model.yaml
+    python pipeline/07_test.py --config config/model.yaml
 """
 
 import argparse

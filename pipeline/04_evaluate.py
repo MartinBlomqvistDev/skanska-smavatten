@@ -1,7 +1,7 @@
 """Compares baseline detections on one sheet with Länsstyrelsen i Skåne's 2005 reference.
 
 Usage:
-    python 04_evaluate.py 2D9h
+    python pipeline/04_evaluate.py 2D9h
 """
 
 import argparse

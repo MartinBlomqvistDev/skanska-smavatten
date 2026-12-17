@@ -26,7 +26,7 @@ Written 2026-12-11, before the baseline was run on any square.
 
 ## Reference positions (added 2026-12-11, before any held-out run)
 
-The pond positions come from figure A.1 of the report, extracted by `02_extract_reference.py`. The figure's counts equal table A.3 exactly for all three squares above.
+The pond positions come from figure A.1 of the report, extracted by `pipeline/02_extract_reference.py`. The figure's counts equal table A.3 exactly for all three squares above.
 
 On 2D9h the printed points sit systematically off the dark objects in the photos. Matching each point to the nearest dark candidate within 40 m and taking the median, iterated, gives an offset of +14.9 m east and -44.4 m north (20 of 67 points matched; median absolute deviation 3 m east, 5 m north). The offset is frozen at (+15, -44) m and applied unchanged to 3D4g and 3D6i. The offset measured the same way on those squares is reported as a check, never used.
 

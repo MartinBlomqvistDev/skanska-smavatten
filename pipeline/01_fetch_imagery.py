@@ -3,7 +3,7 @@
 Existing files are skipped; one request at a time.
 
 Usage:
-    python 01_fetch_imagery.py 2D9h 3D4g 3D6i --out data/lund1940
+    python pipeline/01_fetch_imagery.py 2D9h 3D4g 3D6i --out data/lund1940
 """
 
 import argparse
