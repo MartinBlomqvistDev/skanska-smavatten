@@ -1,12 +1,21 @@
 # Skånska småvatten
 
+[![tests](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml/badge.svg)](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in Länsstyrelsen i Skåne's 2005 report. The first model is a U-Net that predicts a heatmap of small-water centres. On the three test sheets it finds 22 to 24 % of the report's points. A rule-based baseline finds 3 to 4 %. A second model is specified in a protocol written before training.
+
+![Test sheet 2D9h with the report's points and the model's detections, and the share of report points found on each test sheet](docs/img/test_results.png)
+
+*Left: test sheet 2D9h (Tollarp, 5 × 5 km) with the report's 1940s points, found or missed, and the model's detections. Right: the share of report points found on each test sheet. The baseline was tuned on 2D9h and run once on 3D4g and 3D6i.*
+
 Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. Länsstyrelsen i Skåne's 2005 report on them describes two functions: they keep up biological diversity by giving plants and animals places to live, feed and spread, and they remove nitrogen from the water that runs through them. Its introduction also describes how small waters and wetlands in southern Sweden were ditched and drained to gain arable land as large-scale farming grew.
 
 The report counted every small water by hand in thirty map sheets of 5 × 5 km, the squares of the economic map grid (*rutor* in the report). In the 26 sheets this project reads from it, the count fell from 2,218 in the 1940s to 967 in the 1980s, then rose to 1,198 by the 2000s.
 
 The total area of the small waters did not follow the count. Across all thirty sheets the report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
 
-This project counts small waters by machine in Lund University's 1940s aerial photographs of Skåne, so that the count can be repeated for the whole county. Every result is checked against the report's hand count.
+The machine count uses Lund University's 1940s aerial photographs of Skåne, so that it can be repeated for the whole county.
 
 ## Status
 
@@ -62,6 +71,7 @@ uv run python pipeline/03_baseline.py --model-config config/model.yaml --out out
 uv run python pipeline/05_prepare_sheets.py
 uv run python pipeline/06_train.py
 uv run python pipeline/07_test.py
+uv run --group figures python pipeline/08_figure.py
 uv run pytest
 ```
 
@@ -72,6 +82,7 @@ Run the scripts from the repository root; their default paths are relative to it
 - Steps 03 and 04 run the baseline on its three sheets and compare it with the report.
 - The second run of step 03 finds dark candidates on the 23 training and validation sheets; step 05 measures each sheet's offset against them.
 - Steps 05 to 07 prepare the sheets, train the model and run the test once. Training took 2.7 hours on a laptop CPU.
+- Step 08 draws the figure above.
 
 | Path | Contents |
 |---|---|
@@ -84,9 +95,9 @@ Run the scripts from the repository root; their default paths are relative to it
 | `src/skanska_smavatten/sheets.py` | Per-sheet image, mask and label points for training |
 | `src/skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
 | `config/` | Baseline thresholds, model settings and split, and the report's table A.3 values for the evaluated sheets |
-| `docs/` | Protocols, written before each run, and results |
+| `docs/` | Protocols, written before each run, results, and the README figure in `docs/img/` |
 
-Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`).
+Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). The one exception is the README figure, made from Lund's photographs. Lantmäteriet lifted all restrictions on their use and distribution in 2014; the credit is printed in the figure.
 
 ## Sources
 
