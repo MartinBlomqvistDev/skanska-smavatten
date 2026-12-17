@@ -139,7 +139,8 @@ def relief_bands(sheets: list[SheetData], relief_dir: Path, sigma_m: float) -> l
         if not path.exists():
             raise SystemExit(f"{path} is missing; run pipeline/10_relief.py first")
         r = load_relief(path)
-        if r.sheet != s.sheet or r.relief.shape != s.image.shape or not r.transform.almost_equals(s.transform):
+        on_grid = r.relief.shape == r.valid.shape == s.image.shape and r.valid.dtype == bool
+        if r.sheet != s.sheet or not on_grid or not r.transform.almost_equals(s.transform):
             raise SystemExit(f"{path} does not lie on the grid of data/prepared/{s.sheet}.npz; run step 10 again")
         if r.sigma_m != sigma_m:
             raise SystemExit(f"{path} was smoothed with sigma {r.sigma_m} m; the configuration sets {sigma_m} m")
@@ -159,7 +160,7 @@ def require_gating_check(path: Path) -> None:
     if not path.exists():
         raise SystemExit(f"{path} is missing; variant B is trained only after pipeline/11_gating_check.py passes")
     result = json.loads(path.read_text(encoding="utf-8"))
-    if not result.get("passed"):
+    if result.get("passed") is not True:
         raise SystemExit(f"the gating check in {path} did not pass (AUC {result.get('auc')!r}); variant B is dropped")
 
 
