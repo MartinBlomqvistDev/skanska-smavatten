@@ -93,6 +93,7 @@ uv run python pipeline/05_prepare_sheets.py --config config/model_v2.yaml
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1
 uv run python pipeline/10_relief.py --config config/model_v2.yaml
 uv run python pipeline/11_gating_check.py --config config/model_v2.yaml
+uv run python pipeline/06_train.py --config config/model_v2.yaml --variant B --fold 1
 uv run python pipeline/12_forest_share.py --config config/model_v2.yaml
 uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
 ```
@@ -101,7 +102,7 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --fore
 - Step 03 finds the dark candidates on the test sheets. Step 05 prepares the test sheets with the frozen offset and logs the offset measured against those candidates.
 - Step 06 trains one fold per call; run it for folds 1 to 4. `--device` overrides the device in the configuration, and `--until` stops a run between epochs to resume later.
 - Step 10 reads Lantmäteriet's terrain model over each sheet and writes the local relief band of variant B to `data/relief/`. It needs a Geotorget login with access to Markhöjdmodell Nedladdning, given as `LM_USER` and `LM_PASSWORD` in `.env`. The download for all 30 sheets is estimated at 2 GB.
-- Step 11 runs the gating check for variant B on the development sheets and writes `out/model2/gating_check.json`. Variant B is trained only if the check passes; otherwise it is dropped.
+- Step 11 runs the gating check for variant B on the development sheets and writes `out/model2/gating_check.json`. Variant B is trained only if the check passes; otherwise it is dropped. Step 06 then trains B for folds 1 to 4 with `--variant B`, reading the relief bands from `data/relief/`.
 - Step 12 measures each sheet's forest share today in the land cover layer of Lantmäteriet's Topografi 10 (`data/topografi10/mark/mark_ln12.gpkg`). Step 09 reports each sheet's out-of-fold F1 against it.
 - Step 09 scores the out-of-fold heatmaps of each trained variant and, once variant B is trained too, applies the selection rule.
 
