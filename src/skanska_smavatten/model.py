@@ -223,8 +223,32 @@ def find_peaks(heat: np.ndarray, mask: np.ndarray, threshold: float, min_distanc
     return peaks[keep]
 
 
+def match_pairs(detections: np.ndarray, references: np.ndarray, radius: float) -> tuple[np.ndarray, np.ndarray]:
+    """Largest one-to-one matching of detections to references within radius (same units), as index pairs.
+
+    A linear sum assignment in which pairs farther apart than radius cost 1e6, so it takes as many
+    pairs as possible and, among those matchings, one with the smallest summed distance.
+
+    Args:
+        detections: (n, >=2) array; the first two columns are the position.
+        references: (m, >=2) array; the first two columns are the position.
+        radius: Largest distance at which a pair counts as matched.
+
+    Returns:
+        Indices into detections and into references of the matched pairs, as two int arrays of
+        equal length; both empty when either input is empty.
+    """
+    if len(detections) == 0 or len(references) == 0:
+        return np.zeros(0, dtype=int), np.zeros(0, dtype=int)
+    d = np.hypot(*(detections[:, None, :2] - references[None, :, :2]).transpose(2, 0, 1))
+    cost = np.where(d <= radius, d, 1e6)
+    rows, cols = linear_sum_assignment(cost)
+    ok = cost[rows, cols] <= radius
+    return rows[ok], cols[ok]
+
+
 def match_count(detections: np.ndarray, references: np.ndarray, radius: float) -> int:
-    """Largest one-to-one matching of detections to references within radius (same units).
+    """Number of pairs in the matching match_pairs finds.
 
     Args:
         detections: (n, >=2) array; the first two columns are the position.
@@ -234,12 +258,7 @@ def match_count(detections: np.ndarray, references: np.ndarray, radius: float) -
     Returns:
         Number of matched pairs; 0 when either array is empty.
     """
-    if len(detections) == 0 or len(references) == 0:
-        return 0
-    d = np.hypot(*(detections[:, None, :2] - references[None, :, :2]).transpose(2, 0, 1))
-    cost = np.where(d <= radius, d, 1e6)
-    rows, cols = linear_sum_assignment(cost)
-    return int((cost[rows, cols] <= radius).sum())
+    return len(match_pairs(detections, references, radius)[0])
 
 
 def scores(n_det: int, n_ref: int, tp: int) -> dict[str, float]:

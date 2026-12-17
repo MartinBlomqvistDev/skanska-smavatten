@@ -21,36 +21,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from scipy.optimize import linear_sum_assignment  # noqa: E402
 
-from skanska_smavatten.sheets import load_sheet  # noqa: E402
+from skanska_smavatten.model import match_pairs  # noqa: E402
+from skanska_smavatten.sheets import load_sheet, world_to_pixels  # noqa: E402
 
 MODEL = "#f47230"
 REPORT = "#257de0"
 BASELINE = "#8c8c8c"
 TEXT = "#191919"
 MUTED = "#666666"
-
-
-def found_mask(detections: np.ndarray, references: np.ndarray, radius: float) -> np.ndarray:
-    """Which references are matched one to one to a detection within radius, as in pipeline/07_test.py.
-
-    Args:
-        detections: (n, 2) array of positions.
-        references: (m, 2) array of positions in the same units.
-        radius: Match radius in those units.
-
-    Returns:
-        Boolean array of length m.
-    """
-    found = np.zeros(len(references), dtype=bool)
-    if len(detections) == 0 or len(references) == 0:
-        return found
-    d = np.hypot(*(detections[:, None, :] - references[None, :, :]).transpose(2, 0, 1))
-    cost = np.where(d <= radius, d, 1e6)
-    rows, cols = linear_sum_assignment(cost)
-    found[cols[cost[rows, cols] <= radius]] = True
-    return found
 
 
 def main() -> None:
@@ -69,9 +48,9 @@ def main() -> None:
     refs = s.points[s.mask[idx[:, 0], idx[:, 1]]]
     with (args.test_dir / f"{args.sheet}_detections.csv").open(encoding="utf-8") as fh:
         world = np.array([(float(r["easting"]), float(r["northing"])) for r in csv.DictReader(fh)]).reshape(-1, 2)
-    cols, rows = ~s.transform * (world[:, 0], world[:, 1])
-    det = np.stack([np.asarray(rows) - 0.5, np.asarray(cols) - 0.5], axis=1)
-    found = found_mask(det, refs, args.match_radius_m)  # 1 m pixels
+    det = world_to_pixels(world, s.transform)
+    found = np.zeros(len(refs), dtype=bool)
+    found[match_pairs(det, refs, args.match_radius_m)[1]] = True  # 1 m pixels
 
     rr, cc = np.nonzero(s.mask)
     r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
