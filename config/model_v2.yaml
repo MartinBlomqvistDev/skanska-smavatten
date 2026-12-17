@@ -1,0 +1,47 @@
+# Model 2 configuration (docs/model_protocol_v2.md). Sheets, folds and rules are fixed before training.
+split:
+  test: [1D8h, 1D9g, 2C0h, 2C1e]            # evaluated once, frozen offset
+  secondary_evaluation: [2D9h, 3D4g, 3D6i]  # former test set, no longer independent
+  development_folds:                        # stratified by table A.3 1940s counts, serpentine order
+    - [2D0f, 2D3a, 2D7c, 3C4g, 3C8h]        # 507 points
+    - [1C8h, 1C8j, 2C6f, 2C8i, 2D0a, 3E0b]  # 514
+    - [2C2i, 2C5i, 2D4a, 2D5a, 3C6j, 4E0a]  # 486
+    - [2C8g, 2D0g, 2D4h, 3C6g, 3D4b, 3D4d]  # 501
+
+# Training, unchanged from config/model.yaml. The last epoch is kept; no epoch is selected.
+base_width: 16
+epochs: 30
+samples_per_epoch: 2048
+batch_size: 16
+learning_rate: 0.001
+weight_decay: 0.0001
+positive_share: 0.5
+jitter_px: 100
+seed: 20261211
+device: mps               # logged per run; the final model and the test use the same device
+
+match_radius_m: 25
+min_peak_distance_m: 15
+thresholds: [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7]
+
+variants:
+  A: {bands: [photo]}
+  B: {bands: [photo, relief]}
+
+relief:                   # high-pass filtered DTM from Lantmäteriet's Markhöjdmodell (dtm-cog), 1 m
+  smoothing_sigma_m: 25   # relief = elevation - Gaussian(elevation)
+  resampling: bilinear
+
+survival_radius_m: 50     # a 1940s point with a 2000s point this close counts as surviving
+
+gating_check:             # run before B is trained, on the development sheets only
+  point_window_m: 15      # lowest relief within this distance of each point
+  random_seed: 20261217
+  min_auc: 0.60
+
+select_b_if:              # all three must hold, each variant at its own threshold
+  min_macro_f1_gain: 0.02
+  min_sheets_better: 13   # of 23
+  max_vanished_recall_drop: 0.02   # micro-averaged
+
+model1: {epoch: 27, threshold: 0.15}   # evaluated on the test set alongside model 2

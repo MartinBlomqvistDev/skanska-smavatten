@@ -15,6 +15,7 @@ This project counts small waters by machine in Lund University's 1940s aerial ph
 | Reference: every small water in the 2005 report as a point | Done. 2,218 points for the 1940s, 967 for the 1980s and 1,198 for the 2000s in 26 of the report's 30 sheets |
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
 | Learned model trained on the reference points | Done, first run. Finds 22 to 24 % of the report's points on the test sheets, against 3 to 5 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
+| Second model | Planned. The protocol, written before training, adds four untouched test sheets, cross-validation on the other 23 and an optional local relief band from Lantmäteriet's terrain model: [docs/model_protocol_v2.md](docs/model_protocol_v2.md) |
 | The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
