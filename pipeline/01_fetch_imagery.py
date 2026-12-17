@@ -13,6 +13,7 @@ from skanska_smavatten.imagery import download_tiles, fetch_grid, tiles_for_shee
 
 
 def main() -> None:
+    """Downloads the tiles for the sheets given on the command line and prints each archive's size."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sheets", nargs="+")
     parser.add_argument("--out", type=Path, default=Path("data/lund1940"))

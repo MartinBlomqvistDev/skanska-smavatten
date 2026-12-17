@@ -16,11 +16,23 @@ ORIGIN_EASTING = 1_200_000
 
 @cache
 def _transformer(src: str, dst: str) -> Transformer:
+    """Cached pyproj transformer between two systems, with axes in (x, y) order."""
     return Transformer.from_crs(src, dst, always_xy=True)
 
 
 def transform(easting: float, northing: float, src: str, dst: str) -> tuple[float, float]:
-    """Transforms one point and returns (x, y) in the target system (lon, lat for WGS84)."""
+    """Transforms one point and returns (x, y) in the target system (lon, lat for WGS84).
+
+    Args:
+        easting: x coordinate in the source system (metres for RT90 and SWEREF 99 TM).
+        northing: y coordinate in the source system (metres for RT90 and SWEREF 99 TM).
+        src: Source coordinate reference system, e.g. RT90 or SWEREF99TM.
+        dst: Target coordinate reference system, e.g. SWEREF99TM or WGS84.
+
+    Returns:
+        The point as (x, y) in the target system: (easting, northing) in metres for RT90 and
+        SWEREF 99 TM, (longitude, latitude) in degrees for WGS84.
+    """
     return _transformer(src, dst).transform(easting, northing)
 
 
@@ -33,6 +45,10 @@ def sheet_bounds_rt90(code: str) -> tuple[int, int, int, int]:
 
     Args:
         code: Sheet code of four characters, case-insensitive.
+
+    Returns:
+        The sheet's edges as (west, south, east, north) RT90 coordinates in metres. The sheet
+        is 5 000 m on each side.
 
     Raises:
         ValueError: If the code is malformed.
@@ -48,7 +64,21 @@ def sheet_bounds_rt90(code: str) -> tuple[int, int, int, int]:
 
 
 def sheet_bbox_sweref(code: str, margin_m: float = 0.0) -> tuple[float, float, float, float]:
-    """Returns the SWEREF 99 TM bounding box (west, south, east, north) of a sheet's four corners."""
+    """Returns the SWEREF 99 TM bounding box (west, south, east, north) of a sheet's four corners.
+
+    The sheet is square in RT90 but not in SWEREF 99 TM, so the box encloses the four
+    transformed corners and is slightly larger than the sheet.
+
+    Args:
+        code: Economic map sheet code such as '3D4g'.
+        margin_m: Distance in metres added to every side of the box.
+
+    Returns:
+        (west, south, east, north) in SWEREF 99 TM metres.
+
+    Raises:
+        ValueError: If the code is malformed.
+    """
     w, s, e, n = sheet_bounds_rt90(code)
     corners = [transform(x, y, RT90, SWEREF99TM) for x in (w, e) for y in (s, n)]
     xs = [c[0] for c in corners]
@@ -57,7 +87,20 @@ def sheet_bbox_sweref(code: str, margin_m: float = 0.0) -> tuple[float, float, f
 
 
 def inside_sheet(code: str, easting: float, northing: float) -> bool:
-    """Tells whether a SWEREF 99 TM point lies inside the RT90 sheet."""
+    """Tells whether a SWEREF 99 TM point lies inside the RT90 sheet.
+
+    Args:
+        code: Economic map sheet code such as '3D4g'.
+        easting: SWEREF 99 TM easting in metres.
+        northing: SWEREF 99 TM northing in metres.
+
+    Returns:
+        True if the point, transformed to RT90, lies on or after the sheet's west and south
+        edges and before its east and north edges.
+
+    Raises:
+        ValueError: If the code is malformed.
+    """
     w, s, e, n = sheet_bounds_rt90(code)
     x, y = transform(easting, northing, SWEREF99TM, RT90)
     return w <= x < e and s <= y < n

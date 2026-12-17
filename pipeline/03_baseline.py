@@ -21,6 +21,7 @@ from skanska_smavatten.imagery import load_window
 
 
 def main() -> None:
+    """Runs the baseline on the sheet given on the command line and writes its outputs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sheet")
     parser.add_argument("--config", type=Path, default=Path("config/baseline.yaml"))

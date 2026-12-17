@@ -12,6 +12,7 @@ from skanska_smavatten.reference import extract, write_points
 
 
 def main() -> None:
+    """Extracts the reference points from the PDF, writes them as CSV and prints the count per sheet and epoch."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--out", type=Path, default=Path("data/reference"))

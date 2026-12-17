@@ -31,7 +31,24 @@ from skanska_smavatten.sheets import SheetData, load_sheet
 
 
 class ChipSampler:
-    """Draws augmented training chips with heatmap targets and loss masks."""
+    """Draws augmented training chips with heatmap targets and loss masks.
+
+    Args:
+        sheets: Training sheets.
+        positive_share: Probability that a chip is centred near a reference point rather than
+            at a random position inside a sheet's mask.
+        jitter_px: Largest shift in pixels, per axis, of a chip centre from its reference point.
+        rng: Random generator for every draw.
+
+    Attributes:
+        sheets: Training sheets.
+        positive_share: As given.
+        jitter: jitter_px as given.
+        rng: Random generator for every draw.
+        point_index: (sheet index, point index) for every reference point on every sheet.
+        inside: Per sheet, a (k, 2) array of (row, col) positions on an 8-pixel grid where the
+            mask is True, at least CHIP // 2 pixels from every image edge.
+    """
 
     def __init__(self, sheets: list[SheetData], positive_share: float, jitter_px: int, rng: np.random.Generator) -> None:
         self.sheets = sheets
@@ -44,6 +61,7 @@ class ChipSampler:
         ]
 
     def _centre(self) -> tuple[int, int, int]:
+        """Draws a chip centre as (sheet index, row, col), near a reference point or not."""
         if self.rng.random() < self.positive_share and self.point_index:
             i, j = self.point_index[self.rng.integers(len(self.point_index))]
             r, c = self.sheets[i].points[j] + self.rng.integers(-self.jitter, self.jitter + 1, 2)
@@ -53,6 +71,17 @@ class ChipSampler:
         return i, int(r), int(c)
 
     def sample(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Draws one chip of CHIP x CHIP pixels, shifted where needed to stay inside the image.
+
+        The image is normalised, then scaled by a random factor in [0.8, 1.25) and shifted by a
+        random amount in [-0.3, 0.3). All three arrays get the same random rotation by a
+        multiple of 90 degrees and, with probability one half, the same left-right flip.
+
+        Returns:
+            Three (CHIP, CHIP) float32 arrays: the image, the heatmap target from the reference
+            points within 20 pixels of the chip or inside it, and the loss mask (1 inside the
+            sheet where there is a photo, 0 elsewhere).
+        """
         i, r, c = self._centre()
         s = self.sheets[i]
         h, w = s.image.shape
@@ -78,6 +107,14 @@ class ChipSampler:
         return out[0], out[1], out[2]
 
     def batch(self, n: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Draws n chips with sample and stacks them.
+
+        Args:
+            n: Number of chips.
+
+        Returns:
+            Images, heatmap targets and loss masks, each a (n, 1, CHIP, CHIP) float32 tensor.
+        """
         xs, ys, ms = zip(*(self.sample() for _ in range(n)), strict=True)
         return (
             torch.from_numpy(np.stack(xs)[:, None]),
@@ -87,7 +124,22 @@ class ChipSampler:
 
 
 def validate(model: torch.nn.Module, sheets: list[SheetData], thresholds: list[float], radius_px: float) -> dict:
-    """Pooled validation counts and F1 per threshold."""
+    """Pooled validation counts and F1 per threshold.
+
+    Only reference points whose rounded pixel position, clipped to the image, lies inside the
+    mask are counted.
+
+    Args:
+        model: Network to score.
+        sheets: Validation sheets.
+        thresholds: Peak thresholds to score, each passed to find_peaks.
+        radius_px: Match radius in pixels. main passes match_radius_m from the config, which is
+            the same number at 1 m per pixel.
+
+    Returns:
+        Dict keyed by str(threshold), each value holding detections, references and matched
+        summed over the sheets, with the precision, recall and f1 that scores gives for them.
+    """
     totals = {t: [0, 0, 0] for t in thresholds}
     for s in sheets:
         heat = predict_sheet(model, s)
@@ -106,6 +158,7 @@ def validate(model: torch.nn.Module, sheets: list[SheetData], thresholds: list[f
 
 
 def main() -> None:
+    """Trains the model, writing a checkpoint and the validation scores after every epoch."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
     parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))

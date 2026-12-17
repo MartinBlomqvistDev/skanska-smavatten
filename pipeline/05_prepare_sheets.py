@@ -17,6 +17,7 @@ from skanska_smavatten.sheets import prepare_sheet, save_sheet
 
 
 def main() -> None:
+    """Prepares every sheet in the configured split and writes one .npz per sheet and prepared.json."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
     parser.add_argument("--tif-dir", type=Path, default=Path("data/lund1940/tif"))

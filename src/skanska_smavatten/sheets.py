@@ -23,11 +23,18 @@ class SheetData:
 
     Attributes:
         sheet: Economic map sheet code.
-        image: uint8 mosaic, 0 where there is no photo.
-        mask: True inside the sheet where there is a photo; labels exist only there.
-        transform: Pixel to SWEREF 99 TM affine transform.
-        points: Reference points as (row, col) pixel coordinates, offset applied.
-        offset_m: Offset applied to the printed points, and whether it was measured on this sheet.
+        image: uint8 mosaic, 0 where there is no photo. Shape (rows, cols) at 1 m, covering the
+            sheet's SWEREF 99 TM bounding box plus MARGIN_M on every side.
+        mask: True inside the sheet where there is a photo; labels exist only there. Boolean,
+            same shape as image.
+        transform: Pixel to SWEREF 99 TM affine transform, mapping (col, row) to (easting,
+            northing) in metres.
+        points: Reference points as (row, col) pixel coordinates, offset applied. Float array of
+            shape (n, 2), with integer values at pixel centres; it may include points outside
+            the mask.
+        offset_m: Offset (east, north) in metres added to the printed points.
+        offset_measured: True if offset_m was measured on this sheet, False if it is the frozen
+            OFFSET_M.
     """
 
     sheet: str
@@ -40,7 +47,16 @@ class SheetData:
 
 
 def sheet_polygon_sweref(sheet: str, per_edge: int = 20) -> list[tuple[float, float]]:
-    """The RT90 sheet outline in SWEREF 99 TM, densified so curved edges stay accurate."""
+    """The RT90 sheet outline in SWEREF 99 TM, densified so curved edges stay accurate.
+
+    Args:
+        sheet: Economic map sheet code.
+        per_edge: Vertices per edge, counting the corner it starts from.
+
+    Returns:
+        Closed ring of 4 * per_edge + 1 (easting, northing) vertices in metres, counter-clockwise
+        from the south-west corner, the last vertex repeating the first.
+    """
     w, s, e, n = sheet_bounds_rt90(sheet)
     t = np.linspace(0, 1, per_edge, endpoint=False)
     ring = (
@@ -54,13 +70,30 @@ def sheet_polygon_sweref(sheet: str, per_edge: int = 20) -> list[tuple[float, fl
 
 
 def sheet_mask(sheet: str, shape: tuple[int, int], tr: Affine) -> np.ndarray:
-    """Boolean raster, True for pixels whose centre lies inside the sheet."""
+    """Boolean raster, True for pixels whose centre lies inside the sheet.
+
+    Args:
+        sheet: Economic map sheet code.
+        shape: (rows, cols) of the raster.
+        tr: Affine transform from (col, row) pixel coordinates to SWEREF 99 TM.
+
+    Returns:
+        Boolean array of the given shape.
+    """
     poly = {"type": "Polygon", "coordinates": [sheet_polygon_sweref(sheet)]}
     return rasterize([(poly, 1)], out_shape=shape, transform=tr, fill=0, dtype="uint8").astype(bool)
 
 
 def candidate_positions(candidates_csv: Path, min_area_m2: float = 25) -> np.ndarray:
-    """Dark candidates from the baseline as an (n, 2) SWEREF array, for measuring the offset."""
+    """Dark candidates from the baseline as an (n, 2) SWEREF array, for measuring the offset.
+
+    Args:
+        candidates_csv: candidates.csv written by pipeline/03_baseline.py.
+        min_area_m2: Candidates smaller than this are left out, whatever else they pass or fail.
+
+    Returns:
+        (n, 2) array of SWEREF 99 TM easting, northing in metres; (0, 2) when none qualify.
+    """
     with candidates_csv.open(encoding="utf-8") as fh:
         rows = [r for r in csv.DictReader(fh) if float(r["area_m2"]) >= min_area_m2]
     return np.array([(float(r["easting"]), float(r["northing"])) for r in rows]).reshape(-1, 2)
@@ -69,7 +102,21 @@ def candidate_positions(candidates_csv: Path, min_area_m2: float = 25) -> np.nda
 def prepare_sheet(
     sheet: str, tif_dir: Path, points_csv: Path, candidates_csv: Path | None, epoch: str = "1940"
 ) -> SheetData:
-    """Loads one sheet. With candidates_csv the offset is measured on the sheet; without, it is frozen."""
+    """Loads one sheet. With candidates_csv the offset is measured on the sheet; without, it is frozen.
+
+    A measured offset is used only when measure_offset finds one from at least
+    MIN_OFFSET_PAIRS pairs; otherwise the frozen OFFSET_M is kept.
+
+    Args:
+        sheet: Economic map sheet code.
+        tif_dir: Directory holding the tile GeoTIFFs.
+        points_csv: Reference points CSV written by pipeline/02_extract_reference.py.
+        candidates_csv: The sheet's baseline candidates.csv, or None to keep the frozen offset.
+        epoch: Reference epoch, '1940', '1980' or '2000'.
+
+    Returns:
+        The sheet's mosaic, mask, transform, reference points in pixels and offset.
+    """
     img, tr = load_window(tif_dir, sheet_bbox_sweref(sheet, margin_m=MARGIN_M))
     raw = load_points(points_csv, sheet, epoch, apply_offset=False)
     offset, measured = OFFSET_M, False
@@ -86,6 +133,15 @@ def prepare_sheet(
 
 
 def save_sheet(data: SheetData, path: Path) -> None:
+    """Writes a sheet to an uncompressed .npz file that load_sheet reads back.
+
+    The transform is stored as its first six coefficients (a, b, c, d, e, f).
+
+    Args:
+        data: Sheet to write.
+        path: Output file; missing parent directories are created, and numpy appends .npz
+            if the name lacks it.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         path,
@@ -100,6 +156,14 @@ def save_sheet(data: SheetData, path: Path) -> None:
 
 
 def load_sheet(path: Path) -> SheetData:
+    """Reads a sheet written by save_sheet.
+
+    Args:
+        path: The .npz file.
+
+    Returns:
+        The sheet as it was saved.
+    """
     z = np.load(path)
     return SheetData(
         sheet=str(z["sheet"]),

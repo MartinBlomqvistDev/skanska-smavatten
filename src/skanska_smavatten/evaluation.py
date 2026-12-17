@@ -18,6 +18,30 @@ MATCH_RADIUS_M = 25.0
 
 
 class Evaluation(BaseModel):
+    """Result of comparing one sheet's baseline output with the 2005 reference.
+
+    Distances are in SWEREF 99 TM metres; matching uses MATCH_RADIUS_M.
+
+    Attributes:
+        sheet: Economic map sheet code.
+        reference_count: Number of small waters on the sheet in table A.3.
+        reference_area_m2: Their total area in table A.3, in square metres.
+        detected_count: Accepted candidates inside the sheet.
+        detected_area_m2: Total area of the accepted candidates, rounded to whole square metres.
+        count_error_pct: (detected_count - reference_count) / reference_count in percent,
+            rounded to one decimal.
+        area_error_pct: (detected_area_m2 - reference_area_m2) / reference_area_m2 in percent,
+            rounded to one decimal.
+        reference_points_found: Reference points, frozen offset applied, with an accepted
+            detection within the radius.
+        detections_on_reference: Accepted detections with a reference point within the radius.
+        ceiling_points_with_any_candidate: Reference points with a candidate of at least the
+            configured minimum area within the radius, whatever filters it fails.
+        measured_offset_m: Offset (east, north) in metres re-estimated on this sheet by
+            measure_offset, rounded to 0.1 m; None when no point found a candidate.
+        measured_offset_pairs: Number of point and candidate pairs behind measured_offset_m.
+    """
+
     model_config = ConfigDict(frozen=True)
 
     sheet: str
@@ -35,7 +59,15 @@ class Evaluation(BaseModel):
 
 
 def nearest_distances(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """For each row of a, the distance to the nearest row of b (inf if b is empty)."""
+    """For each row of a, the distance to the nearest row of b (inf if b is empty).
+
+    Args:
+        a: (n, 2) array of points.
+        b: (m, 2) array of points in the same units as a.
+
+    Returns:
+        (n,) array of Euclidean distances; empty when a is empty.
+    """
     if len(a) == 0:
         return np.zeros(0)
     if len(b) == 0:
@@ -44,7 +76,23 @@ def nearest_distances(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, float] | None, int]:
-    """Re-estimates the reference offset the way it was fixed on 2D9h; a check, never applied."""
+    """Re-estimates the reference offset the way it was fixed on 2D9h.
+
+    Starting from OFFSET_M, each printed point is shifted by the current offset and paired with
+    its nearest candidate if that lies within 40 m; the new offset is the median of candidate
+    minus printed point over the pairs. This runs five times. evaluate reports the result as a
+    check and never applies it; prepare_sheet applies it to sheets given baseline candidates
+    when it rests on enough pairs.
+
+    Args:
+        raw_ref: (n, 2) array of printed reference points, SWEREF 99 TM easting and northing in
+            metres, without offset.
+        cand: (m, 2) array of candidate positions, SWEREF 99 TM easting and northing in metres.
+
+    Returns:
+        The offset as (east, north) in metres rounded to 0.1 m, or None when no point has a
+        candidate within 40 m, and the number of pairs in the last iteration (0 with None).
+    """
     off = np.array(OFFSET_M)
     pairs = np.zeros((0, 2))
     for _ in range(5):
@@ -62,7 +110,22 @@ def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, 
 
 
 def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, epoch: str) -> Evaluation:
-    """Compares one sheet's baseline output with table A.3 and the figure A.1 points."""
+    """Compares one sheet's baseline output with table A.3 and the figure A.1 points.
+
+    Args:
+        sheet: Economic map sheet code.
+        baseline_dir: Directory holding <sheet>/summary.json and <sheet>/candidates.csv as
+            written by pipeline/03_baseline.py.
+        points_csv: Reference points CSV written by pipeline/02_extract_reference.py.
+        table_csv: Table A.3 as CSV with the columns sheet, epoch, count and area_m2.
+        epoch: Reference epoch, '1940', '1980' or '2000'.
+
+    Returns:
+        The comparison for the sheet.
+
+    Raises:
+        KeyError: If table_csv has no row for the sheet and epoch.
+    """
     table = {(r["sheet"], r["epoch"]): r for r in csv.DictReader(table_csv.open(encoding="utf-8"))}
     ref_row = table[(sheet, epoch)]
     raw_ref = load_points(points_csv, sheet, epoch, apply_offset=False)
