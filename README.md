@@ -54,10 +54,11 @@ Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync
-uv run python pipeline/01_fetch_imagery.py 2D9h 3D4g 3D6i
+uv run python pipeline/01_fetch_imagery.py --config config/model.yaml
 uv run python pipeline/02_extract_reference.py path/to/skanska_smavatten_nu_och_da.pdf
-uv run python pipeline/03_baseline.py 2D9h --chips 60
-uv run python pipeline/04_evaluate.py 2D9h
+uv run python pipeline/03_baseline.py 2D9h 3D4g 3D6i --chips 60
+uv run python pipeline/04_evaluate.py 2D9h 3D4g 3D6i
+uv run python pipeline/03_baseline.py --model-config config/model.yaml --out out/candidates
 uv run python pipeline/05_prepare_sheets.py
 uv run python pipeline/06_train.py
 uv run python pipeline/07_test.py
@@ -65,6 +66,12 @@ uv run pytest
 ```
 
 Run the scripts from the repository root; their default paths are relative to it.
+
+- Step 01 downloads Lund's tiles for all 26 sheets: 59 archives, about 5.6 GB.
+- Step 02 reads the report PDF, linked under Sources.
+- Steps 03 and 04 run the baseline on its three sheets and compare it with the report.
+- The second run of step 03 finds dark candidates on the 23 training and validation sheets; step 05 measures each sheet's offset against them.
+- Steps 05 to 07 prepare the sheets, train the model and run the test once. Training took 2.7 hours on a laptop CPU.
 
 | Path | Contents |
 |---|---|
