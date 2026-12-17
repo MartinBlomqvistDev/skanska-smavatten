@@ -9,6 +9,7 @@ from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
 from skanska_smavatten.model import (
     CHIP,
     UNet,
+    chip_bands,
     find_peaks,
     focal_loss,
     match_count,
@@ -41,8 +42,31 @@ def test_normalise_skips_nodata() -> None:
     assert abs(float(x[:, 16:].mean())) < 1e-4
 
 
-def test_unet_keeps_shape() -> None:
-    out = UNet(base=4)(torch.zeros(2, 1, 64, 64))
+def test_normalise_uses_the_given_validity() -> None:
+    band = np.linspace(-2.0, 2.0, 32 * 32, dtype=np.float32).reshape(32, 32)
+    valid = np.ones((32, 32), bool)
+    valid[:, :8] = False
+    x = normalise(band, valid)
+    assert (x[:, :8] == 0).all() and x[0, 8] < 0  # negative relief is valid data, unlike a 0 photo
+    assert abs(float(x[valid].mean())) < 1e-4 and float(x[valid].std()) == pytest.approx(1.0, abs=1e-3)
+    assert (normalise(band, np.zeros((32, 32), bool)) == 0).all()
+
+
+def test_chip_bands_puts_the_photo_first_and_the_relief_second() -> None:
+    rng = np.random.default_rng(0)
+    image = rng.integers(1, 255, (40, 50), dtype=np.uint8)
+    band = rng.normal(0, 1, (40, 50)).astype(np.float32)
+    valid = rng.random((40, 50)) > 0.2
+    photo = chip_bands(image, None, 3, 5, size=32)
+    both = chip_bands(image, (band, valid), 3, 5, size=32)
+    assert photo.shape == (1, 32, 32) and both.shape == (2, 32, 32)
+    assert np.array_equal(photo[0], normalise(image[3:35, 5:37])) and np.array_equal(both[0], photo[0])
+    assert np.array_equal(both[1], normalise(band[3:35, 5:37], valid[3:35, 5:37]))
+
+
+@pytest.mark.parametrize("bands", [1, 2])
+def test_unet_keeps_shape(bands: int) -> None:
+    out = UNet(base=4, bands=bands)(torch.zeros(2, bands, 64, 64))
     assert out.shape == (2, 1, 64, 64)
 
 
@@ -108,3 +132,6 @@ def test_predict_sheet_covers_every_pixel() -> None:
     heat = predict_sheet(UNet(base=4), data, stride=CHIP // 2)
     assert heat.shape == (300, 280)
     assert np.isfinite(heat).all() and (heat > 0).all()
+    relief = (np.random.default_rng(0).normal(0, 1, (300, 280)).astype(np.float32), np.ones((300, 280), bool))
+    heat = predict_sheet(UNet(base=4, bands=2), data, stride=CHIP // 2, relief=relief)
+    assert heat.shape == (300, 280) and np.isfinite(heat).all()

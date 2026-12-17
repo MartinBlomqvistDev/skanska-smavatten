@@ -9,13 +9,17 @@ Protocol 2 (config/model_v2.yaml, docs/model_protocol_v2.md) trains one cross-va
 per call, or the final model on all 23 development sheets. Every run trains for the configured
 epochs and keeps the last one. A fold writes the heatmaps of its held-out sheets. Output goes
 to out/model2/<variant>/fold<k>/ or out/model2/<variant>/final/. A run stopped at --until, or
-killed, resumes after its last finished epoch when started again.
+killed, resumes after its last finished epoch when started again. Variant B adds the relief
+band of each sheet from data/relief/ (pipeline/10_relief.py) as a second input band, and is
+trained only when out/model2/gating_check.json (pipeline/11_gating_check.py) says the check
+passed.
 
 The test sheets are never loaded.
 
 Usage:
     python pipeline/06_train.py --config config/model.yaml
     python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1 --until 06:50
+    python pipeline/06_train.py --config config/model_v2.yaml --variant B --fold 1
     python pipeline/06_train.py --config config/model_v2.yaml --fold 1 --epochs 1 --samples-per-epoch 64
 """
 
@@ -31,6 +35,7 @@ import torch
 import yaml
 
 from skanska_smavatten.model import UNet, find_peaks, focal_loss, match_count, predict_sheet, scores
+from skanska_smavatten.relief import load_relief
 from skanska_smavatten.sheets import SheetData, load_sheet
 from skanska_smavatten.training import ChipSampler, deadline, environment, fold_sheets, resolve_device, train_run
 
@@ -114,6 +119,50 @@ def train_protocol1(cfg: dict, args: argparse.Namespace) -> None:
         (args.out / "selection.json").write_text(json.dumps(best, indent=2), encoding="utf-8")
 
 
+def relief_bands(sheets: list[SheetData], relief_dir: Path, sigma_m: float) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The relief band and its validity mask for each sheet, checked against the sheet's grid.
+
+    Args:
+        sheets: Prepared sheets.
+        relief_dir: Directory with one <sheet>.npz per sheet from pipeline/10_relief.py.
+        sigma_m: Smoothing sigma in metres that the configuration sets for the band.
+
+    Returns:
+        One (relief, valid) pair per sheet, in the order of sheets.
+
+    Raises:
+        SystemExit: If a band is missing, or was made for another sheet, grid or sigma.
+    """
+    bands = []
+    for s in sheets:
+        path = relief_dir / f"{s.sheet}.npz"
+        if not path.exists():
+            raise SystemExit(f"{path} is missing; run pipeline/10_relief.py first")
+        r = load_relief(path)
+        if r.sheet != s.sheet or r.relief.shape != s.image.shape or not r.transform.almost_equals(s.transform):
+            raise SystemExit(f"{path} does not lie on the grid of data/prepared/{s.sheet}.npz; run step 10 again")
+        if r.sigma_m != sigma_m:
+            raise SystemExit(f"{path} was smoothed with sigma {r.sigma_m} m; the configuration sets {sigma_m} m")
+        bands.append((r.relief, r.valid))
+    return bands
+
+
+def require_gating_check(path: Path) -> None:
+    """Stops unless the gating check for variant B has been run and passed.
+
+    Args:
+        path: The gating_check.json that pipeline/11_gating_check.py writes.
+
+    Raises:
+        SystemExit: If the file is missing or records a failed check.
+    """
+    if not path.exists():
+        raise SystemExit(f"{path} is missing; variant B is trained only after pipeline/11_gating_check.py passes")
+    result = json.loads(path.read_text(encoding="utf-8"))
+    if not result.get("passed"):
+        raise SystemExit(f"the gating check in {path} did not pass (AUC {result.get('auc')!r}); variant B is dropped")
+
+
 def train_protocol2(cfg: dict, args: argparse.Namespace) -> int:
     """Protocol 2: one cross-validation fold, or the final model on every development sheet.
 
@@ -124,9 +173,12 @@ def train_protocol2(cfg: dict, args: argparse.Namespace) -> int:
     Returns:
         0 when the run is finished, 3 when it stopped at --until and can be started again.
     """
-    variant = cfg["variants"][args.variant]
-    if variant["bands"] != ["photo"]:
-        raise SystemExit(f"variant {args.variant} needs bands {variant['bands']}; only the photo band is read so far")
+    bands = cfg["variants"][args.variant]["bands"]
+    if bands not in (["photo"], ["photo", "relief"]):
+        raise SystemExit(f"variant {args.variant} needs bands {bands}; only the photo and the relief band can be read")
+    with_relief = bands == ["photo", "relief"]
+    if with_relief:
+        require_gating_check(args.out / "gating_check.json")
     held_out = None if args.fold == "final" else int(args.fold)
     train_codes, held_codes = fold_sheets(cfg["split"]["development_folds"], held_out)
     smoke = args.epochs is not None or args.samples_per_epoch is not None
@@ -139,16 +191,21 @@ def train_protocol2(cfg: dict, args: argparse.Namespace) -> int:
     device = resolve_device(args.device or cfg["device"])
     started = datetime.now().isoformat(timespec="seconds")
     train = [load_sheet(args.prepared / f"{s}.npz") for s in train_codes]
+    sigma_m = float(cfg["relief"]["smoothing_sigma_m"]) if with_relief else 0.0
+    relief = relief_bands(train, args.relief, sigma_m) if with_relief else None
     until = deadline(args.until) if args.until else None
-    model = train_run(train, cfg, device, out, epochs, samples, until)
+    model = train_run(train, cfg, device, out, epochs, samples, until, relief=relief)
     if model is None:
         return 3
     (out / "heat").mkdir(exist_ok=True)
     for code in held_codes:
-        heat = predict_sheet(model, load_sheet(args.prepared / f"{code}.npz"))
+        sheet = load_sheet(args.prepared / f"{code}.npz")
+        band = relief_bands([sheet], args.relief, sigma_m)[0] if with_relief else None
+        heat = predict_sheet(model, sheet, relief=band)
         np.savez_compressed(out / "heat" / f"{code}.npz", heat=heat.astype(np.float16))
     run = {
         "variant": args.variant,
+        "bands": bands,
         "fold": args.fold,
         "train_sheets": train_codes,
         "held_out_sheets": held_codes,
@@ -171,6 +228,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=Path("config/model.yaml"))
     parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))
+    parser.add_argument("--relief", type=Path, default=Path("data/relief"), help="relief bands, for variant B")
     parser.add_argument("--out", type=Path, help="output directory (default out/model, or out/model2 for protocol 2)")
     group = parser.add_argument_group("protocol 2 (config/model_v2.yaml)")
     group.add_argument("--variant", choices=["A", "B"], default="A")
