@@ -272,6 +272,9 @@ def test_forest_correlation() -> None:
         forest_correlation(f1, {"a": 0.0})
 
 
+TRAINING = {"epochs": 30, "samples_per_epoch": 2048, "seed": 20261211}
+
+
 def _tree(tmp_path: Path, variants: dict[str, dict[str, list[int]]], folds_done: tuple[int, ...] = (1, 2)) -> list[str]:
     """Writes prepared sheets, a points CSV, a configuration and fold outputs; returns the script's arguments.
 
@@ -294,6 +297,7 @@ def _tree(tmp_path: Path, variants: dict[str, dict[str, list[int]]], folds_done:
         "variants": {"A": {"bands": ["photo"]}, "B": {"bands": ["photo", "relief"]}},
         "survival_radius_m": 50,
         "select_b_if": {"min_macro_f1_gain": 0.02, "min_sheets_better": 2, "max_vanished_recall_drop": 0.02},
+        **TRAINING,
     }
     (tmp_path / "model_v2.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     model_dir = tmp_path / "model2"
@@ -304,8 +308,8 @@ def _tree(tmp_path: Path, variants: dict[str, dict[str, list[int]]], folds_done:
             for code in folds[k - 1]:
                 heat = _heat(hits[code], false_bump=name == "A").astype(np.float16)
                 np.savez_compressed(fold_dir / "heat" / f"{code}.npz", heat=heat)
-            run = {"variant": name, "fold": str(k), "held_out_sheets": folds[k - 1], "smoke_test": False, "device": "cpu"}
-            (fold_dir / "run.json").write_text(json.dumps(run), encoding="utf-8")
+            run = {"variant": name, "fold": str(k), "held_out_sheets": folds[k - 1], "smoke_test": False, **TRAINING}
+            (fold_dir / "run.json").write_text(json.dumps({**run, "device": "cpu"}), encoding="utf-8")
     smoke = model_dir / "smoke" / "A" / "fold1"
     (smoke / "heat").mkdir(parents=True)
     np.savez_compressed(smoke / "heat" / "s1.npz", heat=np.zeros((5, 5), np.float16))
@@ -359,4 +363,37 @@ def test_script_reports_a_alone_when_b_is_absent(tmp_path: Path, monkeypatch: py
 def test_script_stops_when_a_sheet_has_no_out_of_fold_heatmap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     args = _tree(tmp_path, {"A": A_HITS}, folds_done=(1,))
     with pytest.raises(SystemExit, match=r"leave \['s3'\] without an out-of-fold heatmap"):
+        _run(args, monkeypatch)
+
+
+def _edit_run(run_json: Path, **changes: object) -> None:
+    run = json.loads(run_json.read_text(encoding="utf-8"))
+    run_json.write_text(json.dumps({**run, **changes}), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"smoke_test": True}, "short test run"),
+        ({"epochs": 1}, "epochs is 1 in run.json and 30 in the configuration"),
+        ({"samples_per_epoch": 64}, "samples_per_epoch is 64 in run.json and 2048"),
+        ({"seed": 1}, "seed is 1 in run.json and 20261211"),
+        ({"variant": "B"}, "run.json says variant B, the folder A"),
+        ({"fold": "2"}, "says fold 2"),
+        ({"held_out_sheets": ["s1"]}, r"held out \['s1'\]; the configuration's fold is \['s1', 's2'\]"),
+    ],
+)
+def test_script_rejects_a_fold_that_does_not_match_the_configuration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict, message: str
+) -> None:
+    args = _tree(tmp_path, {"A": A_HITS})
+    _edit_run(tmp_path / "model2" / "A" / "fold1" / "run.json", **changes)
+    with pytest.raises(SystemExit, match=message):
+        _run(args, monkeypatch)
+
+
+def test_script_stops_when_a_heatmap_is_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    args = _tree(tmp_path, {"A": A_HITS})
+    (tmp_path / "model2" / "A" / "fold1" / "heat" / "s2.npz").unlink()
+    with pytest.raises(SystemExit, match=r"s2\.npz is missing"):
         _run(args, monkeypatch)
