@@ -120,6 +120,10 @@ class MatchCounts(BaseModel):
             raise ValueError("matched cannot exceed detections")
         return self
 
+    def counts(self) -> dict[str, int]:
+        """The seven counts alone, without the scores computed from them or the fields of a subclass."""
+        return self.model_dump(include=set(MatchCounts.model_fields))
+
     @computed_field
     @property
     def precision(self) -> float:
@@ -234,34 +238,57 @@ def score_sheet(
     Raises:
         ValueError: If the heatmap or the flags do not fit the sheet, or its pixels are not 1 m.
     """
+    if heat.shape != data.mask.shape:
+        raise ValueError(f"heatmap of {data.sheet} has shape {heat.shape}, its mask {data.mask.shape}")
+    return [
+        SheetScore(sheet=data.sheet, threshold=t, **match_counts(det[:, :2], data, surviving, match_radius_m).counts())
+        for t, det in peaks_by_threshold(heat, data.mask, thresholds, int(min_peak_distance_m)).items()
+    ]
+
+
+def match_counts(detections: np.ndarray, data: SheetData, surviving: np.ndarray, match_radius_m: float) -> MatchCounts:
+    """Matches detections one to one to a sheet's report points and counts the matches per group.
+
+    Report points outside the sheet mask are left out, as inside_mask decides. Detections and
+    report points are matched once with match_pairs; the matched report points are then counted
+    as surviving or vanished.
+
+    Args:
+        detections: (k, 2) array of (row, col) pixel coordinates.
+        data: The prepared sheet, at 1 m per pixel.
+        surviving: Surviving flag of each row of data.points, as sheet_survival returns.
+        match_radius_m: Largest distance between a matched detection and report point.
+
+    Returns:
+        The sheet's counts.
+
+    Raises:
+        ValueError: If the flags do not fit the sheet, or its pixels are not 1 m.
+    """
     tr = data.transform
     if not (math.isclose(abs(tr.a), 1.0, abs_tol=1e-6) and math.isclose(abs(tr.e), 1.0, abs_tol=1e-6) and tr.b == tr.d == 0):
         raise ValueError(f"{data.sheet} is not on a 1 m grid; distances in metres would not be pixels")
-    if heat.shape != data.mask.shape:
-        raise ValueError(f"heatmap of {data.sheet} has shape {heat.shape}, its mask {data.mask.shape}")
     if len(surviving) != len(data.points):
         raise ValueError(f"{len(surviving)} surviving flags for {len(data.points)} points on {data.sheet}")
     inside = inside_mask(data.points, data.mask)
     refs = data.points[inside]
     survives = surviving[inside]
-    result = []
-    for t, det in peaks_by_threshold(heat, data.mask, thresholds, int(min_peak_distance_m)).items():
-        _, ref_idx = match_pairs(det[:, :2], refs, match_radius_m)
-        surviving_matched = int(survives[ref_idx].sum())
-        result.append(
-            SheetScore(
-                sheet=data.sheet,
-                threshold=t,
-                detections=len(det),
-                references=len(refs),
-                matched=len(ref_idx),
-                surviving=int(survives.sum()),
-                surviving_matched=surviving_matched,
-                vanished=int((~survives).sum()),
-                vanished_matched=len(ref_idx) - surviving_matched,
-            )
-        )
-    return result
+    _, ref_idx = match_pairs(detections, refs, match_radius_m)
+    surviving_matched = int(survives[ref_idx].sum())
+    return MatchCounts(
+        detections=len(detections),
+        references=len(refs),
+        matched=len(ref_idx),
+        surviving=int(survives.sum()),
+        surviving_matched=surviving_matched,
+        vanished=int((~survives).sum()),
+        vanished_matched=len(ref_idx) - surviving_matched,
+    )
+
+
+def pooled_counts(items: list[MatchCounts]) -> dict[str, int]:
+    """The counts of several sheets summed, from which pooled (micro-averaged) scores follow."""
+    return {k: sum(getattr(item, k) for item in items) for k in MatchCounts.model_fields}
 
 
 def summarise(sheet_scores: list[SheetScore]) -> ThresholdSummary:
@@ -283,7 +310,7 @@ def summarise(sheet_scores: list[SheetScore]) -> ThresholdSummary:
         raise ValueError(f"sheet scores mix thresholds {sorted(thresholds)}")
     if len({s.sheet for s in sheet_scores}) != len(sheet_scores):
         raise ValueError("a sheet is scored twice")
-    counts = {k: sum(getattr(s, k) for s in sheet_scores) for k in MatchCounts.model_fields}
+    counts = pooled_counts(sheet_scores)
     return ThresholdSummary(
         threshold=thresholds.pop(),
         sheets=len(sheet_scores),
