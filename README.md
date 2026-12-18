@@ -96,6 +96,8 @@ uv run python pipeline/11_gating_check.py --config config/model_v2.yaml
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant B --fold 1
 uv run python pipeline/12_forest_share.py --config config/model_v2.yaml
 uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
+uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold final
+uv run python pipeline/13_test.py --config config/model_v2.yaml
 ```
 
 - Step 01 adds the tiles for the four test sheets: 64 archives in all.
@@ -105,6 +107,8 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --fore
 - Step 11 runs the gating check for variant B on the development sheets and writes `out/model2/gating_check.json`. Variant B is trained only if the check passes; otherwise it is dropped. Step 06 then trains B for folds 1 to 4 with `--variant B`, reading the relief bands from `data/relief/`.
 - Step 12 measures each sheet's forest share today in the land cover layer of Lantmäteriet's Topografi 10 (`data/topografi10/mark/mark_ln12.gpkg`). Step 09 reports each sheet's out-of-fold F1 against it.
 - Step 09 scores the out-of-fold heatmaps of each trained variant and, once variant B is trained too, applies the selection rule.
+- Step 06 with `--fold final` retrains the selected variant, A, on all 23 development sheets.
+- Step 13 runs the test once: model 2, model 1 and the baseline on the four test sheets. Model 2 also runs on the three former test sheets, reported apart as the secondary evaluation. The models predict on the device the final model was trained on. The results go to `out/model2/test/test.json`; once that file exists, the step does nothing.
 
 | Path | Contents |
 |---|---|
@@ -118,6 +122,7 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --fore
 | `src/skanska_smavatten/model.py` | Heatmap targets, U-Net, loss, prediction and matching |
 | `src/skanska_smavatten/training.py` | Chip sampling, cross-validation folds, device choice and resumable training runs |
 | `src/skanska_smavatten/crossval.py` | Out-of-fold scoring, surviving and vanished points, threshold choice and the selection rule of protocol 2 |
+| `src/skanska_smavatten/heldout.py` | Scoring of the protocol 2 test sheets: each method per sheet beside table A.3, with macro F1 and pooled figures |
 | `src/skanska_smavatten/landcover.py` | Forest cover today per sheet from Topografi 10 |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
