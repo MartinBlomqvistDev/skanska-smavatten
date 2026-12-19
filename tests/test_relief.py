@@ -19,6 +19,7 @@ from skanska_smavatten.relief import (
     mosaic_onto_grid,
     read_credentials,
     save_relief,
+    search_features,
     search_items,
 )
 from skanska_smavatten.sheets import SheetData, save_sheet
@@ -245,6 +246,20 @@ def test_search_items_follows_pages_and_sends_a_wgs84_box(monkeypatch: pytest.Mo
     lon0, lat0, lon1, lat1 = (float(v) for v in urls[0].split("bbox=")[1].split("&")[0].replace("%2C", ",").split(","))
     assert 13 < lon0 < lon1 < 14.5 and 55 < lat0 < lat1 < 56
     assert urls[1] == "second"
+
+
+def test_search_features_without_a_collection_searches_every_collection(monkeypatch: pytest.MonkeyPatch) -> None:
+    urls = []
+
+    def fake_get_json(url: str) -> dict:
+        urls.append(url)
+        return {"features": [_item("x", [0, 0, 1, 1], "EPSG:3021")], "links": []}
+
+    monkeypatch.setattr(relief_module, "_get_json", fake_get_json)
+    features = search_features((425000.0, 6151000.0, 431000.0, 6152000.0), "https://example.org/stac")
+    assert [f["id"] for f in features] == ["x"]  # returned unfiltered, whatever its coordinate system
+    assert urls[0].startswith("https://example.org/stac/search?bbox=")
+    assert "collections" not in urls[0]
 
 
 def test_read_credentials_from_file_and_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
