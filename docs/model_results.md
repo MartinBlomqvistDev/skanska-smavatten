@@ -19,6 +19,10 @@ A report point counts as found when a detection lies within 25 m of it, one dete
 
 Precision is a lower bound: a detection without a report point may be a small water the report does not have.
 
+![Test sheet 2D9h with the report's points and the model's detections, and the share of report points found on each test sheet](img/test_results.png)
+
+*Left: test sheet 2D9h (Tollarp, 5 × 5 km) with the report's 1940s points, found or missed, and the model's detections. Right: the share of report points found on each test sheet. The baseline was tuned on 2D9h and run once on 3D4g and 3D6i.*
+
 ## What the numbers show
 
 The count per sheet comes within 9 to 12 % of the report on all three test sheets. This does not mean the model finds the report's small waters. Only about one detection in five lies on a report point. The count lands close because the chosen threshold gave about as many detections as report points on validation (431 against 445), which is where F1 tends to peak.

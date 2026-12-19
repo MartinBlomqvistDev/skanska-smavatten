@@ -1,4 +1,4 @@
-"""Draws the README figure: model detections on one test sheet, and recall per test sheet.
+"""Draws the figure of the first model's test: detections on one test sheet, and recall per test sheet.
 
 The left panel shows the whole test sheet, so nothing is selected by how the model did. Report
 points are drawn found or missed, with the model's detections on top. The right panel shows the
