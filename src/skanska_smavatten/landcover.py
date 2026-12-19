@@ -1,4 +1,4 @@
-"""Forest cover today per sheet, from the land cover layer (mark) of Lantmäteriet's Topografi 10."""
+"""Forest cover today per sheet, and buildings, from Lantmäteriet's Topografi 10."""
 
 import sqlite3
 from pathlib import Path
@@ -10,6 +10,8 @@ from skanska_smavatten.sheets import SheetData
 
 # objekttypnr of the forest classes in the mark layer: Barr- och blandskog and Lövskog.
 FOREST_TYPES = (2645, 2646)
+# Tables of the byggnadsverk layer that hold buildings, as polygons and as points.
+BUILDING_TABLES = ("byggnad", "byggnadspunkt")
 # Bytes of the envelope that follows the 8-byte GeoPackage geometry header, by envelope code.
 ENVELOPE_BYTES = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
 
@@ -56,6 +58,31 @@ def forest_polygons(gpkg: Path, bounds: tuple[float, float, float, float]) -> li
     with sqlite3.connect(gpkg) as con:
         rows = con.execute(query, (west, east, south, north, *FOREST_TYPES)).fetchall()
     return [shapely.from_wkb(gpkg_wkb(blob)) for (blob,) in rows]
+
+
+def building_geometries(gpkg: Path, bounds: tuple[float, float, float, float]) -> list[shapely.Geometry]:
+    """Buildings of Topografi 10's byggnadsverk layer whose bounding boxes meet the given bounds.
+
+    Both the building polygons (table byggnad) and the buildings drawn as points (table
+    byggnadspunkt) are read.
+
+    Args:
+        gpkg: The byggnadsverk layer GeoPackage, such as byggnadsverk_ln12.gpkg, in SWEREF 99 TM.
+        bounds: (west, south, east, north) in SWEREF 99 TM metres.
+
+    Returns:
+        The polygons and points, found through each table's spatial index.
+    """
+    west, south, east, north = bounds
+    found = []
+    with sqlite3.connect(gpkg) as con:
+        for table in BUILDING_TABLES:
+            query = (
+                f"SELECT t.geom FROM {table} AS t JOIN rtree_{table}_geom AS r ON t.fid = r.id "
+                "WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ?"
+            )
+            found += [shapely.from_wkb(gpkg_wkb(blob)) for (blob,) in con.execute(query, (west, east, south, north))]
+    return found
 
 
 def forest_share(data: SheetData, polygons: list[shapely.Geometry]) -> float:
