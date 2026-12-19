@@ -3,11 +3,11 @@
 [![tests](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml/badge.svg)](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in Länsstyrelsen i Skåne's 2005 report. The first model is a U-Net that predicts a heatmap of small-water centres. On the three test sheets it finds 22 to 24 % of the report's points. A rule-based baseline finds 3 to 4 %. A second model is specified in a protocol written before training.
+This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in Länsstyrelsen i Skåne's 2005 report. Both models are U-Nets that predict a heatmap of small-water centres. On four test sheets of open farmland, the second model finds 201 of the report's 311 points; its macro F1 is 0.449. The first model scores about the same there, at 0.441. A rule-based baseline finds 44 points, with a macro F1 of 0.108. On the three former test sheets, which have more forest, the second model finds 60 of 210. Those sheets are no longer independent and are reported apart.
 
-![Test sheet 2D9h with the report's points and the model's detections, and the share of report points found on each test sheet](docs/img/test_results.png)
+![A window of test sheet 2C0h in the 1940s photograph and in today's orthophoto, with the report's 1940s points and model 2's detections](docs/img/then_and_now.png)
 
-*Left: test sheet 2D9h (Tollarp, 5 × 5 km) with the report's 1940s points, found or missed, and the model's detections. Right: the share of report points found on each test sheet. The baseline was tuned on 2D9h and run once on 3D4g and 3D6i.*
+*An 800 × 800 m window of test sheet 2C0h, near Alstad, in the 1940s photograph and in Lantmäteriet's orthophoto from April 2026. The circles are the report's 1940s small waters; model 2 found 5 of the 7. None of the seven has a 2000s point in the report. All five detections in the window lie on report points. Across the four test sheets, 299 of model 2's 500 detections were not matched to one. The window was chosen by a fixed rule, described in [docs/model_results_v2.md](docs/model_results_v2.md).*
 
 Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. Länsstyrelsen i Skåne's 2005 report on them describes two functions: they keep up biological diversity by giving plants and animals places to live, feed and spread, and they remove nitrogen from the water that runs through them. Its introduction also describes how small waters and wetlands in southern Sweden were ditched and drained to gain arable land as large-scale farming grew.
 
@@ -23,8 +23,9 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 |---|---|
 | Reference: every small water in the 2005 report as a point | Done. 2,529 points for the 1940s, 1,144 for the 1980s and 1,402 for the 2000s in all 30 sheets |
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
-| Learned model trained on the reference points | Done, first run. Finds 22 to 24 % of the report's points on the test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
-| Second model | Planned. The protocol, written before training, adds four untouched test sheets, cross-validation on the other 23 and an optional local relief band from Lantmäteriet's terrain model: [docs/model_protocol_v2.md](docs/model_protocol_v2.md) |
+| First model | Done. Finds 22 to 24 % of the report's points on its three test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
+| Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
+| Missed points | Planned: check whether the points the model misses can be seen in the 1940s photographs at all |
 | The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
@@ -47,7 +48,7 @@ The baseline looks for dark, smooth, compact objects with a sharp edge in open l
 
 It fails because a field pond of the 1940s is usually ringed by trees. From above it looks like a tree clump without water. The protocol was written before the held-out run: [docs/baseline_protocol.md](docs/baseline_protocol.md).
 
-The learned model is a small U-Net that predicts a heatmap of small-water centres. It trains on 19 sheets and picks its epoch and threshold on 4 others. Run once on the three sheets above, its counts come within 9 to 12 % of the report's. Only about one detection in five lies on a report point:
+The first model is a small U-Net that predicts a heatmap of small-water centres. It trains on 19 sheets and picks its epoch and threshold on 4 others. Run once on the three sheets above, its counts come within 9 to 12 % of the report's. Only about one detection in five lies on a report point:
 
 | Sheet | Report, 1940s | Model | Report points found |
 |---|---|---|---|
@@ -56,6 +57,17 @@ The learned model is a small U-Net that predicts a heatmap of small-water centre
 | 3D6i Knislinge | 76 | 83 | 17 |
 
 It finds isolated field ponds and misses most small waters in woodland, on wet ground and among buildings. The protocol was written before training: [docs/model_protocol.md](docs/model_protocol.md).
+
+The second model was cross-validated on 23 sheets and tested once on four new sheets of open farmland, where forest covers 0 to 8 % of each:
+
+| Sheet | Report, 1940s | Model 2 | Report points found |
+|---|---|---|---|
+| 1D8h Kåseberga | 32 | 62 | 21 |
+| 1D9g Köpingebro | 57 | 102 | 31 |
+| 2C0h Alstad | 174 | 243 | 123 |
+| 2C1e Tygelsjö | 48 | 93 | 26 |
+
+On these sheets the second model finds 65 % of the report's points, the first model 63 % and the baseline 14 %. Both models make more detections than the report counts. The three former test sheets are no longer independent and are reported as a secondary evaluation. Forest covers 34 to 52 % of each. There the second model finds 29 % of the points. Across the development sheets, each sheet's out-of-fold F1 falls as its forest share rises: the Spearman correlation is -0.72.
 
 ## Running it
 
@@ -82,7 +94,7 @@ Run the scripts from the repository root; their default paths are relative to it
 - Steps 03 and 04 run the baseline on its three sheets and compare it with the report.
 - The second run of step 03 finds dark candidates on the 23 training and validation sheets; step 05 measures each sheet's offset against them.
 - Steps 05 to 07 prepare the sheets, train the model and run the test once. Training took 2.7 hours on a laptop CPU.
-- Step 08 draws the figure above.
+- Step 08 draws the figure of the first model's test in [docs/model_results.md](docs/model_results.md).
 
 The second model follows [protocol 2](docs/model_protocol_v2.md). It adds the four test sheets and trains one cross-validation fold at a time:
 
@@ -98,6 +110,7 @@ uv run python pipeline/12_forest_share.py --config config/model_v2.yaml
 uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold final
 uv run python pipeline/13_test.py --config config/model_v2.yaml
+uv run --group figures python pipeline/14_then_and_now.py --config config/model_v2.yaml
 ```
 
 - Step 01 adds the tiles for the four test sheets: 64 archives in all.
@@ -109,6 +122,7 @@ uv run python pipeline/13_test.py --config config/model_v2.yaml
 - Step 09 scores the out-of-fold heatmaps of each trained variant and, once variant B is trained too, applies the selection rule.
 - Step 06 with `--fold final` retrains the selected variant, A, on all 23 development sheets.
 - Step 13 runs the test once: model 2, model 1 and the baseline on the four test sheets. Model 2 also runs on the three former test sheets, reported apart as the secondary evaluation. The models predict on the device the final model was trained on. The results go to `out/model2/test/test.json`; once that file exists, the step does nothing.
+- Step 14 chooses a window of a test sheet by a fixed rule and draws it in the 1940s photograph and in today's orthophoto: the figure at the top. It reads Topografi 10's building and land cover layers (`data/topografi10/byggnadsverk/byggnadsverk_ln12.gpkg`, `data/topografi10/mark/mark_ln12.gpkg`). It reads the orthophoto window once into `data/orthophoto/`; that read needs access to Ortofoto Nedladdning on the same Geotorget login.
 
 | Path | Contents |
 |---|---|
@@ -123,19 +137,22 @@ uv run python pipeline/13_test.py --config config/model_v2.yaml
 | `src/skanska_smavatten/training.py` | Chip sampling, cross-validation folds, device choice and resumable training runs |
 | `src/skanska_smavatten/crossval.py` | Out-of-fold scoring, surviving and vanished points, threshold choice and the selection rule of protocol 2 |
 | `src/skanska_smavatten/heldout.py` | Scoring of the protocol 2 test sheets: each method per sheet beside table A.3, with macro F1 and pooled figures |
-| `src/skanska_smavatten/landcover.py` | Forest cover today per sheet from Topografi 10 |
+| `src/skanska_smavatten/crop.py` | The fixed rule that picks the window in the figure at the top |
+| `src/skanska_smavatten/landcover.py` | Forest cover today per sheet, and buildings, from Topografi 10 |
+| `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
-| `docs/` | Protocols, written before each run, results, and the README figure in `docs/img/` |
+| `docs/` | Protocols (each written before its run), results and the figures in `docs/img/` |
 
-Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). The one exception is the README figure, made from Lund's photographs. Lantmäteriet lifted all restrictions on their use and distribution in 2014; the credit is printed in the figure.
+Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
 
 ## Sources
 
 - Aerial photographs of Skåne, 1938-1947, 1 m per pixel. Production: Lantmäteriet. Scanning, rectifying and Internet distribution: GIS Centre, Lund University. https://www.gis.lu.se/gis-centre/geographical-data/skane-above-aerial-photographs-1940s-internet
-- Topografi 10 Nedladdning, vektor: land cover layer (mark) for Skåne county, downloaded 2026-12-11. © Lantmäteriet. Processed here into each sheet's forest share today.
+- Topografi 10 Nedladdning, vektor: land cover (mark) and building (byggnadsverk) layers for Skåne county, downloaded 2026-12-11. © Lantmäteriet. Processed here into each sheet's forest share today and into the building check of step 14.
 - Andersson J., von Barth P., Månsson J. and Broström A. (2005). *Skånska småvatten nu och då: förändringsinventering med hjälp av flygbilder från 1940-, 1980- och 2000-talet.* Länsstyrelsen i Skåne län. ISBN 91-85363-80-4. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf
 - Markhöjdmodell Nedladdning, terrain model on a 1 m grid. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/markhojdmodell-nedladdning-api
+- Ortofoto Nedladdning, orthophoto of April 2026 at 0.16 m (item o61475_3875_25_mr26), read 2026-12-19 and resampled to 0.5 m. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
 
 ## License
 
