@@ -107,7 +107,7 @@ def read_credentials(env_file: Path) -> tuple[str, str]:
 
 
 def gdal_options(user: str, password: str) -> dict[str, str]:
-    """GDAL configuration for reading the terrain model over HTTP, for use with rasterio.Env.
+    """GDAL configuration for reading Lantmäteriet's cloud-optimised GeoTIFFs over HTTP, for rasterio.Env.
 
     The options live only in this process. Directory listing is turned off so that opening a
     file costs one request, and consecutive ranges are merged.
@@ -205,13 +205,41 @@ def items_covering(features: list[dict], bounds: tuple[float, float, float, floa
     return [keep[k] for k in sorted(keep)]
 
 
+def search_features(bounds: tuple[float, float, float, float], stac_url: str, collection: str | None = None) -> list[dict]:
+    """All STAC items whose WGS84 footprint meets a SWEREF 99 TM box, as the API returns them.
+
+    The search takes a WGS84 box; the SWEREF 99 TM box is converted with densified edges.
+    Result pages are followed. Nothing is filtered on the items' own extents.
+
+    Args:
+        bounds: (west, south, east, north) in SWEREF 99 TM metres.
+        stac_url: Root of the STAC API.
+        collection: Collection to search, or None for every collection.
+
+    Returns:
+        The items in the order the API returns them.
+    """
+    lon0, lat0, lon1, lat1 = Transformer.from_crs(SWEREF99TM, WGS84, always_xy=True).transform_bounds(
+        *bounds, densify_pts=21
+    )
+    params = {"bbox": f"{lon0},{lat0},{lon1},{lat1}", "limit": 100}
+    if collection is not None:
+        params = {"collections": collection, **params}
+    url: str | None = f"{stac_url}/search?{urllib.parse.urlencode(params)}"
+    features: list[dict] = []
+    while url:
+        page = _get_json(url)
+        features.extend(page.get("features", []))
+        url = next((link["href"] for link in page.get("links", []) if link.get("rel") == "next"), None)
+    return features
+
+
 def search_items(
     bounds: tuple[float, float, float, float], stac_url: str = STAC_URL, collection: str = COLLECTION
 ) -> list[dict]:
     """Finds the terrain model items covering a SWEREF 99 TM box.
 
-    The search takes a WGS84 box; the SWEREF 99 TM box is converted with densified edges, and
-    the result is filtered on each item's own SWEREF 99 TM extent. Result pages are followed.
+    The result of search_features is filtered on each item's own SWEREF 99 TM extent.
 
     Args:
         bounds: (west, south, east, north) in SWEREF 99 TM metres.
@@ -221,17 +249,7 @@ def search_items(
     Returns:
         The items overlapping bounds, sorted by id.
     """
-    lon0, lat0, lon1, lat1 = Transformer.from_crs(SWEREF99TM, WGS84, always_xy=True).transform_bounds(
-        *bounds, densify_pts=21
-    )
-    query = urllib.parse.urlencode({"collections": collection, "bbox": f"{lon0},{lat0},{lon1},{lat1}", "limit": 100})
-    url: str | None = f"{stac_url}/search?{query}"
-    features: list[dict] = []
-    while url:
-        page = _get_json(url)
-        features.extend(page.get("features", []))
-        url = next((link["href"] for link in page.get("links", []) if link.get("rel") == "next"), None)
-    return items_covering(features, bounds)
+    return items_covering(search_features(bounds, stac_url, collection), bounds)
 
 
 def source_mask(src: DatasetReader, window: Window, data: np.ndarray) -> np.ndarray:
