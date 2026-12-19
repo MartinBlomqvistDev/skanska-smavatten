@@ -7,7 +7,7 @@ import pytest
 import shapely
 from affine import Affine
 
-from skanska_smavatten.landcover import forest_polygons, forest_share, gpkg_wkb, raster_bounds
+from skanska_smavatten.landcover import building_geometries, forest_polygons, forest_share, gpkg_wkb, raster_bounds
 from skanska_smavatten.sheets import SheetData
 
 
@@ -66,3 +66,20 @@ def test_forest_share_counts_only_the_mask() -> None:
     # The top 40 rows are forest: 40 of the 80 masked rows.
     assert forest_share(sheet, [shapely.box(1000, 2060, 1100, 2100)]) == pytest.approx(0.5)
     assert forest_share(sheet, []) == 0.0
+
+
+def test_building_geometries_reads_polygons_and_points_near_the_bounds(tmp_path: Path) -> None:
+    gpkg = tmp_path / "byggnadsverk.gpkg"
+    near_house, far_house = shapely.box(1010, 2010, 1020, 2020), shapely.box(5000, 5000, 5010, 5010)
+    near_point, far_point = shapely.Point(1090, 2050), shapely.Point(6000, 6000)
+    with sqlite3.connect(gpkg) as con:
+        for table, geometries in (("byggnad", [near_house, far_house]), ("byggnadspunkt", [near_point, far_point])):
+            con.execute(f"CREATE TABLE {table} (fid INTEGER PRIMARY KEY, geom BLOB)")
+            con.execute(f"CREATE VIRTUAL TABLE rtree_{table}_geom USING rtree(id, minx, maxx, miny, maxy)")
+            for fid, geometry in enumerate(geometries, start=1):
+                con.execute(f"INSERT INTO {table} VALUES (?, ?)", (fid, _blob(geometry)))
+                west, south, east, north = shapely.bounds(geometry)
+                con.execute(f"INSERT INTO rtree_{table}_geom VALUES (?, ?, ?, ?, ?)", (fid, west, east, south, north))
+    found = building_geometries(gpkg, raster_bounds(_sheet()))
+    assert sorted(g.geom_type for g in found) == ["Point", "Polygon"]
+    assert any(g.equals(near_house) for g in found) and any(g.equals(near_point) for g in found)
