@@ -34,63 +34,13 @@ from skanska_smavatten.crossval import (
     ThresholdSummary,
     choose_threshold,
     forest_correlation,
+    out_of_fold_heatmaps,
     score_sheet,
     select_b,
     sheet_survival,
     summarise,
 )
 from skanska_smavatten.sheets import load_sheet
-
-
-def out_of_fold_heatmaps(variant_dir: Path, cfg: dict) -> tuple[dict[str, Path], list[dict]]:
-    """The out-of-fold heatmap of every development sheet, from the finished folds of one variant.
-
-    Args:
-        variant_dir: out/model2/<variant>; its name is the variant.
-        cfg: The protocol 2 configuration.
-
-    Returns:
-        Heatmap path per sheet code, and the run.json of each finished fold. Both are empty when
-        no fold has finished.
-
-    Raises:
-        SystemExit: If a finished fold is a short test run, belongs to another variant or fold,
-            was trained with other epochs, samples_per_epoch or seed than the configuration,
-            holds out other sheets than the configuration's fold, or lacks a heatmap; or if the
-            finished folds leave a development sheet without a heatmap.
-    """
-    folds = cfg["split"]["development_folds"]
-    heat: dict[str, Path] = {}
-    runs = []
-    for run_json in sorted(variant_dir.glob("fold*/run.json")):
-        run = json.loads(run_json.read_text(encoding="utf-8"))
-        fold_dir = run_json.parent
-        if run.get("smoke_test"):
-            raise SystemExit(f"{fold_dir} is a short test run; those belong under smoke/")
-        if run.get("variant") != variant_dir.name:
-            raise SystemExit(f"{fold_dir}: run.json says variant {run.get('variant')}, the folder {variant_dir.name}")
-        if fold_dir.name != f"fold{run['fold']}":
-            raise SystemExit(f"{run_json} says fold {run['fold']}")
-        for key in ("epochs", "samples_per_epoch", "seed"):
-            if run.get(key) != cfg[key]:
-                raise SystemExit(f"{fold_dir}: {key} is {run.get(key)} in run.json and {cfg[key]} in the configuration")
-        expected = folds[int(run["fold"]) - 1]
-        if sorted(run["held_out_sheets"]) != sorted(expected):
-            raise SystemExit(f"{fold_dir} held out {run['held_out_sheets']}; the configuration's fold is {expected}")
-        for code in run["held_out_sheets"]:
-            path = fold_dir / "heat" / f"{code}.npz"
-            if not path.exists():
-                raise SystemExit(f"{path} is missing")
-            if code in heat:
-                raise SystemExit(f"{code} has two out-of-fold heatmaps: {heat[code]} and {path}")
-            heat[code] = path
-        runs.append(run)
-    if runs:
-        missing = [code for fold in folds for code in fold if code not in heat]
-        if missing:
-            done = ", ".join(r["fold"] for r in runs)
-            raise SystemExit(f"{variant_dir}: finished folds {done} leave {missing} without an out-of-fold heatmap")
-    return heat, runs
 
 
 def read_forest_share(path: Path) -> dict[str, float]:
