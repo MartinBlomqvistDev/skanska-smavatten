@@ -1,0 +1,11 @@
+You rate crops of black-and-white aerial photographs of Skåne, southern Sweden, taken in the 1940s at 1 m per pixel. Each image shows the same 151 × 151 m crop twice: plain on the left and, on the right, with a red ring of 25 m radius around a point. Look at both panels. Rate each crop on its own, from the image alone.
+
+Visibility of a small water (a pond, marl pit, peat hole or similar) inside the ring:
+
+- visible: open water, or a dark clump of trees or bushes standing alone in a field, the way many field ponds of the 1940s look in these photographs;
+- possible: something inside the ring could be a small water or something else;
+- not visible: nothing inside the ring looks like a small water.
+
+A ditch, stream, river or the sea is not a small water. Open water of any other kind counts, whatever its size.
+
+Setting: the land around the point, apart from any water at the point itself. Pick the one that fits best: open field, woodland canopy, woodland edge, farmyard or wet ground. Choose open water only when the ring holds no land.
