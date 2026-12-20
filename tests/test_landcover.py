@@ -7,7 +7,14 @@ import pytest
 import shapely
 from affine import Affine
 
-from skanska_smavatten.landcover import building_geometries, forest_polygons, forest_share, gpkg_wkb, raster_bounds
+from skanska_smavatten.landcover import (
+    building_geometries,
+    forest_polygons,
+    forest_share,
+    gpkg_wkb,
+    raster_bounds,
+    water_polygons,
+)
 from skanska_smavatten.sheets import SheetData
 
 
@@ -21,7 +28,7 @@ def _blob(geometry: shapely.Geometry, envelope: bool = True) -> bytes:
 
 
 def _gpkg(path: Path, features: list[tuple[shapely.Geometry, int]]) -> Path:
-    """The tables of a mark layer that forest_polygons reads: features and their spatial index."""
+    """The tables of a mark layer that mark_polygons reads: features and their spatial index."""
     with sqlite3.connect(path) as con:
         con.execute("CREATE TABLE mark (fid INTEGER PRIMARY KEY, geom BLOB, objekttypnr INTEGER)")
         con.execute("CREATE VIRTUAL TABLE rtree_mark_geom USING rtree(id, minx, maxx, miny, maxy)")
@@ -54,6 +61,14 @@ def test_forest_polygons_keeps_forest_near_the_bounds(tmp_path: Path) -> None:
     gpkg = _gpkg(tmp_path / "mark.gpkg", [(conifer, 2645), (broadleaf, 2646), (field, 2642), (far_forest, 2645)])
     found = forest_polygons(gpkg, raster_bounds(_sheet()))
     assert sorted(p.area for p in found) == [100.0, 5000.0]
+
+
+def test_water_polygons_keeps_the_four_water_classes(tmp_path: Path) -> None:
+    kinds = [2631, 2632, 2633, 2634, 2642, 2645]
+    boxes = [shapely.box(1000 + 10 * i, 2000, 1005 + 10 * i, 2000 + i + 1) for i in range(len(kinds))]
+    gpkg = _gpkg(tmp_path / "mark.gpkg", list(zip(boxes, kinds, strict=True)))
+    found = water_polygons(gpkg, raster_bounds(_sheet()))
+    assert sorted(p.area for p in found) == [5.0, 10.0, 15.0, 20.0]
 
 
 def test_forest_share_counts_only_the_mask() -> None:

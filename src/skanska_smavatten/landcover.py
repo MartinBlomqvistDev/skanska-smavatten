@@ -1,4 +1,4 @@
-"""Forest cover today per sheet, and buildings, from Lantmäteriet's Topografi 10."""
+"""Forest and water today, and buildings, from Lantmäteriet's Topografi 10."""
 
 import sqlite3
 from pathlib import Path
@@ -10,6 +10,8 @@ from skanska_smavatten.sheets import SheetData
 
 # objekttypnr of the forest classes in the mark layer: Barr- och blandskog and Lövskog.
 FOREST_TYPES = (2645, 2646)
+# objekttypnr of the water classes in the mark layer: Hav, Sjö, Vattendragsyta and Anlagt vatten.
+WATER_TYPES = (2631, 2632, 2633, 2634)
 # Tables of the byggnadsverk layer that hold buildings, as polygons and as points.
 BUILDING_TABLES = ("byggnad", "byggnadspunkt")
 # Bytes of the envelope that follows the 8-byte GeoPackage geometry header, by envelope code.
@@ -39,12 +41,13 @@ def gpkg_wkb(blob: bytes) -> bytes:
     return blob[8 + ENVELOPE_BYTES[code] :]
 
 
-def forest_polygons(gpkg: Path, bounds: tuple[float, float, float, float]) -> list[shapely.Geometry]:
-    """Forest polygons of Topografi 10's mark layer whose bounding boxes meet the given bounds.
+def mark_polygons(gpkg: Path, bounds: tuple[float, float, float, float], types: tuple[int, ...]) -> list[shapely.Geometry]:
+    """Polygons of the given classes of Topografi 10's mark layer whose bounding boxes meet the bounds.
 
     Args:
         gpkg: The mark layer GeoPackage, such as mark_ln12.gpkg, in SWEREF 99 TM.
         bounds: (west, south, east, north) in SWEREF 99 TM metres.
+        types: objekttypnr of the classes to read.
 
     Returns:
         The polygons, found through the layer's spatial index.
@@ -53,11 +56,21 @@ def forest_polygons(gpkg: Path, bounds: tuple[float, float, float, float]) -> li
     query = (
         "SELECT m.geom FROM mark AS m JOIN rtree_mark_geom AS r ON m.fid = r.id "
         "WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ? "
-        f"AND m.objekttypnr IN ({', '.join('?' * len(FOREST_TYPES))})"
+        f"AND m.objekttypnr IN ({', '.join('?' * len(types))})"
     )
     with sqlite3.connect(gpkg) as con:
-        rows = con.execute(query, (west, east, south, north, *FOREST_TYPES)).fetchall()
+        rows = con.execute(query, (west, east, south, north, *types)).fetchall()
     return [shapely.from_wkb(gpkg_wkb(blob)) for (blob,) in rows]
+
+
+def forest_polygons(gpkg: Path, bounds: tuple[float, float, float, float]) -> list[shapely.Geometry]:
+    """Forest polygons (Barr- och blandskog and Lövskog) of the mark layer that meet the bounds."""
+    return mark_polygons(gpkg, bounds, FOREST_TYPES)
+
+
+def water_polygons(gpkg: Path, bounds: tuple[float, float, float, float]) -> list[shapely.Geometry]:
+    """Water polygons (Hav, Sjö, Vattendragsyta and Anlagt vatten) of the mark layer that meet the bounds."""
+    return mark_polygons(gpkg, bounds, WATER_TYPES)
 
 
 def building_geometries(gpkg: Path, bounds: tuple[float, float, float, float]) -> list[shapely.Geometry]:
