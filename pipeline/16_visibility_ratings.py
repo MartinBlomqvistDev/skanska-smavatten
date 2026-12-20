@@ -31,7 +31,7 @@ import csv
 import hashlib
 import json
 import shutil
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import yaml
 
@@ -126,10 +126,10 @@ def audit(rules: dict, plan: list[Attempt], folders: list[Path], key_dir: Path) 
         attempt = by_folder.get(norm(named)) if named else None
         row = dict.fromkeys(LOG_COLUMNS, "") | {"agent": transcript.stem, "started": started, "valid": 0}
         if attempt is None:
-            logs.append(row | {"folder": Path(named).name if named else "", "reason": "no folder of the plan"})
+            logs.append(row | {"folder": PureWindowsPath(named).name if named else "", "reason": "no folder of the plan"})
             stops.append(f"{transcript.stem} rates a folder that is not in the plan")
             continue
-        row |= {"batch": attempt.batch, "attempt": attempt.attempt, "folder": Path(attempt.folder).name}
+        row |= {"batch": attempt.batch, "attempt": attempt.attempt, "folder": PureWindowsPath(attempt.folder).name}
         if attempt.folder in results:
             logs.append(row | {"reason": "a second agent for this folder"})
             stops.append(f"{attempt.folder} has two agents; each attempt gets its own folder and agent")
