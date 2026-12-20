@@ -1,0 +1,46 @@
+# Visibility check of missed points (docs/visibility_protocol.md). Fixed before any crop is rated.
+protocol_config: config/model_v2.yaml
+variant: A                    # the variant protocol 2 selected, at its chosen threshold, out of fold
+instruction: config/visibility_instruction.txt   # given verbatim to every rater
+rater:                        # how each rating agent is started, checked in its transcript by pipeline/16
+  model: claude-opus-5-5
+  effort: high
+  agent_type: Explore
+  preamble_sha256: 44cfa49daf5ed99d2f516fc80c4565ad9f343720f0a6ef5cf1c5b2f9bb4699bc   # of the workflow harness's text before the prompt
+  project_words:              # none of these may appear in an agent's context, case ignored
+    [skanska-smavatten, skanska_smavatten, skånska, skanska, småvatten, smavatten, förlorade, forlorade,
+     forlor~1, topografi, crossval, model_v2, model2, visibility_key, visibility-check, visibility_protocol,
+     ringed by trees, misses woodland, martinblomqvistdev, lantmäteriet, lantmateriet, länsstyrelsen,
+     lansstyrelsen, utredning, memory.md]
+seed: 20261219
+
+forest_radius_m: 30           # today's forest share is measured in this disc around each point
+open_below: 0.10              # forest share below this: open
+woodland_from: 0.75           # at or above this: woodland; edge in between
+
+sample:                       # per forest class
+  missed: {open: 50, edge: 50, woodland: 50}
+  found: {open: 17, edge: 17, woodland: 16}
+  random: {open: 17, edge: 17, woodland: 16}
+random_pool: 3000             # random points are drawn per forest class from a pool of this size
+random_min_distance_m: 50     # a random point lies at least this far from every 1940s report point of its sheet
+random_water_distance_m: 25   # and farther than this from today's water in Topografi 10
+key_sha256: 0b58d2cc79036c2832dbdce46f0e485497277505749f556fa2bffb2c92cafb81   # of the key the test runs drew
+
+crop_half_m: 75               # crops are 151 x 151 pixels of 1 m, centred on the point
+crop_scale: 4                 # each pixel is shown as a 4 x 4 block
+ring_radius_m: 25             # the matching radius of protocol 2
+
+rating_batch: 25              # crops per rating agent, in id order
+second_rater_crops: 40        # drawn from all crops and rated blind by the author
+
+valid_if:                     # checked on the found and random points of all forest classes together
+  min_found_visible: 0.80
+  max_random_visible: 0.20
+in_class:                     # a forest class's missed points are read only if its own controls pass these
+  min_found_visible: 0.50
+  max_random_visible: 0.20
+
+reading:                      # per forest class, on the share of missed points rated visible
+  photograph_from: 0.50
+  other_source_below: 0.25
