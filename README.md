@@ -25,7 +25,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
 | First model | Done. Finds 22 to 24 % of the report's points on its three test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
-| Missed points | Planned: check whether the points the model misses can be seen in the 1940s photographs at all |
+| Missed points | In progress: a check of whether the points the model misses can be seen in the 1940s photographs at all, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)) |
 | The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
@@ -124,6 +124,19 @@ uv run --group figures python pipeline/14_then_and_now.py --config config/model_
 - Step 13 runs the test once: model 2, model 1 and the baseline on the four test sheets. Model 2 also runs on the three former test sheets, reported apart as the secondary evaluation. The models predict on the device the final model was trained on. The results go to `out/model2/test/test.json`; once that file exists, the step does nothing.
 - Step 14 chooses a window of a test sheet by a fixed rule and draws it in the 1940s photograph and in today's orthophoto: the figure at the top. It reads Topografi 10's building and land cover layers (`data/topografi10/byggnadsverk/byggnadsverk_ln12.gpkg`, `data/topografi10/mark/mark_ln12.gpkg`). It reads the orthophoto window once into `data/orthophoto/`; that read needs access to Ortofoto Nedladdning on the same Geotorget login.
 
+The visibility check of the missed points follows [its own protocol](docs/visibility_protocol.md):
+
+```sh
+uv run python pipeline/15_visibility_sample.py --config config/visibility.yaml
+uv run python pipeline/16_visibility_ratings.py prepare --root <folder outside the repository> --attempt 1
+uv run python pipeline/16_visibility_ratings.py audit --plan <folder>/rating_plan.json --transcripts <transcript folder>
+uv run python pipeline/17_visibility_summary.py --config config/visibility.yaml
+```
+
+- Step 15 draws the 250 points from the development sheets, using the out-of-fold heatmaps in `out/model2/` and Topografi 10's land cover layer. It writes their crops of the 1940s photograph and the second rater's page to `out/visibility/`. The key and `sample.json` go to `out/visibility_key/`.
+- Step 16 prepares Claude's ratings and checks them. `prepare` runs once the second rater's ratings are saved. It copies the crops in batches of 25 to new folders outside the repository and writes each batch's prompt to `rating_plan.json` there. A Claude Code subagent rates each batch. `audit` reads the transcripts of the workflow runs that rated crops, checks each rating agent against the protocol and writes the log of the attempts and Claude's ratings to `out/visibility_key/`. A batch whose first reply is not valid gets a second attempt, prepared with `--attempt 2 --batches <batch>`.
+- Step 17 reads the key, Claude's ratings in `out/visibility_key/` and the second rater's ratings in `out/visibility/`. It stops while the second rater's ratings are missing. It writes the counts per group by forest class, setting and rating batch, the validity bar, the reading per forest class and the agreement between the raters to `out/visibility_key/summary.json`. The key without positions goes to `key_public.csv` in the same folder.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -138,10 +151,12 @@ uv run --group figures python pipeline/14_then_and_now.py --config config/model_
 | `src/skanska_smavatten/crossval.py` | Out-of-fold scoring, surviving and vanished points, threshold choice and the selection rule of protocol 2 |
 | `src/skanska_smavatten/heldout.py` | Scoring of the protocol 2 test sheets: each method per sheet beside table A.3, with macro F1 and pooled figures |
 | `src/skanska_smavatten/crop.py` | The fixed rule that picks the window in the figure at the top |
-| `src/skanska_smavatten/landcover.py` | Forest cover today per sheet, and buildings, from Topografi 10 |
+| `src/skanska_smavatten/landcover.py` | Forest and water today, and buildings, from Topografi 10 |
 | `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
-| `config/` | Baseline thresholds, model settings and splits, and the report's table A.3 |
+| `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
+| `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
+| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, and the report's table A.3 |
 | `docs/` | Protocols (each written before its run), results and the figures in `docs/img/` |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
