@@ -299,10 +299,10 @@ def check_attempt(
     """
     reasons = []
     model, effort, kind = rater["model"], rater["effort"], rater["agent_type"]
-    if meta.get("agentType") != kind or meta.get("isBuiltIn") is not True or meta.get("pickedEffortModel") != model:
-        reasons.append(
-            f"agent {meta.get('agentType')}, built in {meta.get('isBuiltIn')}, on {meta.get('pickedEffortModel')}"
-        )
+    # The meta file's pickedEffortModel can name the session's model instead of the agent's. The
+    # model is checked in every reply and every request below.
+    if meta.get("agentType") != kind or meta.get("isBuiltIn") is not True:
+        reasons.append(f"agent {meta.get('agentType')}, built in {meta.get('isBuiltIn')}")
     replies = [row for row in rows if row.get("type") == "assistant"]
     requests = [row for row in rows if row.get("type") == "api-request"]
     if not replies or not requests:

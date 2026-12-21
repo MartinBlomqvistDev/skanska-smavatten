@@ -168,9 +168,10 @@ def audit(rules: dict, plan: list[Attempt], folders: list[Path], key_dir: Path) 
         valid = not check["reasons"]
         results[attempt.folder] = {"valid": valid, "started": start}
         ratings[attempt.folder] = check["ratings"]
+        replies = [r for r in rows if r.get("type") == "assistant"]
         row |= {
-            "model": meta.get("pickedEffortModel", ""),
-            "effort": next((r.get("effort") for r in rows if r.get("type") == "assistant"), ""),
+            "model": " ".join(sorted({str(r.get("message", {}).get("model")) for r in replies})),
+            "effort": next((r.get("effort") for r in replies), ""),
             "valid": int(valid),
             "files_read": check["files_read"],
             "tool_calls": check["tool_calls"],
