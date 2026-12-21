@@ -58,12 +58,11 @@ from pathlib import Path
 import numpy as np
 import yaml
 from PIL import Image
-from rasterio.features import rasterize
 from scipy.spatial import cKDTree
 
 from skanska_smavatten.crossval import inside_mask, out_of_fold_heatmaps
 from skanska_smavatten.heldout import selected_model2
-from skanska_smavatten.landcover import forest_polygons, raster_bounds, water_polygons
+from skanska_smavatten.landcover import burn, forest_polygons, raster_bounds, water_polygons
 from skanska_smavatten.model import find_peaks, match_pairs
 from skanska_smavatten.sheets import SheetData, load_sheet
 from skanska_smavatten.visibility import (
@@ -79,13 +78,6 @@ from skanska_smavatten.visibility import (
     random_pool,
     render_crop,
 )
-
-
-def burn(polygons: list, data: SheetData) -> np.ndarray:
-    """Polygons burnt onto a sheet's grid, 1 where a pixel centre lies in one."""
-    if not polygons:
-        return np.zeros(data.mask.shape, dtype=np.uint8)
-    return rasterize(((p, 1) for p in polygons), out_shape=data.mask.shape, transform=data.transform, dtype="uint8")
 
 
 def detections_on(data: SheetData, heat: np.ndarray, threshold: float, protocol: dict) -> np.ndarray:
