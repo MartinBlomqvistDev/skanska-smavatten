@@ -53,6 +53,8 @@ The DTM shows today's terrain. A pond that was filled in may still lie in a depr
 
 A 1940s point counts as surviving when the report has a 2000s point within 50 m of it. Any other 1940s point counts as vanished. Both come from the same printed figure, so the print offset cancels. On the 26 sheets, 21 % of the 1940s points survive by this rule (18 % within 30 m, 5 % within 15 m). A printed marker is about 33 m across, so 15 m is too tight.
 
+Correction, 2026-12-21: the print offset does not cancel. The 2000s points lie about 17 m from the 1940s points for the same water. The effect is small and is reported in [model_results_v2.md](model_results_v2.md#survival-by-todays-forest). The rule above is the one that was used.
+
 ## Gating check for variant B
 
 Before B is trained, the relief band is sampled at the vanished 1940s points of the 23 development sheets and at as many random points inside the same sheets (numpy seed 20261217). Each point takes the lowest band value within 15 m of it. B is trained only if the band separates vanished points from random points with an AUC of at least 0.60, the vanished points lying lower. Otherwise B is dropped before training. The result of the check is reported either way.

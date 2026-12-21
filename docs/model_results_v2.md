@@ -129,6 +129,29 @@ Of the windows, 143 pass the first two conditions and two pass all four. The rul
 
 All five of model 2's detections in this window lie on report points. Across the four test sheets, 299 of its 500 detections were not matched to a report point. At the window's west edge, beside one of the two missed points, the 1940s photograph shows a farmstead that is gone today.
 
+## Survival by today's forest
+
+A third model could be given a band from today's terrain model, which shows small waters that still exist and the hollows that others left. `pipeline/18_woodland_survival.py` compares the report's 1940s and 2000s points on the 23 development sheets, to see how far the later waters overlap the 1940s count. A 1940s point survives when its sheet has a 2000s point within 50 m. A 2000s point is new when its sheet has no 1940s point within 50 m. The forest classes are those of the [visibility check](visibility_protocol.md): the forest share in Topografi 10 within 30 m of the point is below 10 % (open), at least 75 % (woodland) or in between (edge).
+
+In the report's figure, the 2000s points lie about 6 m east and 16 m south of the 1940s points for the same water. This is the median over the 410 pairs of points that are each other's nearest within 50 m. The step moves the 2000s points back by that distance before it counts.
+
+| Today | 1940s points | Surviving | By chance | 2000s points | New |
+|---|---|---|---|---|---|
+| Open | 1258 | 269 (21 %, 19 to 24 %) | 24 | 634 | 371 (59 %, 55 to 62 %) |
+| Edge | 389 | 147 (38 %, 33 to 43 %) | 12 | 348 | 197 (57 %, 51 to 62 %) |
+| Woodland | 357 | 26 (7 %, 5 to 10 %) | 7 | 100 | 77 (77 %, 68 to 84 %) |
+| All | 2004 | 442 (22 %, 20 to 24 %) | 44 | 1082 | 645 (60 %, 57 to 62 %) |
+
+The ranges are 95 % Wilson intervals. They treat the points as independent, but the points lie clustered on 23 sheets. The column "By chance" is the number of 1940s points that still have a 2000s point within 50 m when each sheet's 2000s points are moved 150, 250 or 400 m, as a mean over eight directions.
+
+In today's woodland, 26 of the 357 points of the 1940s have a 2000s point within 50 m. About 7 would have one by chance. Of the 100 points that the report has there in the 2000s, 77 have no 1940s point nearby. If a model found those 77 in today's terrain, they would be scored as false detections against the 1940s points.
+
+The surviving share may be too low in woodland. The report counted the 2000s in orthophotos taken from May to September. Its field visit went to one sheet and checked only small waters that were already mapped. A small water that trees have since grown over may still be there without a point. The report's points cannot tell such a water from one that is gone. Today's terrain model might.
+
+The share of new points may be too high. According to the report (p. 44), small waters are considerably easier to find in the photographs of the 2000s than in those of the 1940s. Some of the new ones may therefore have been missed in the 1940s.
+
+Protocol 2 assumed that both epochs were printed with the same offset. The cross-validation and the test therefore compared the points as printed. On the development sheets, 434 points survive as printed and 442 with the correction. Variant B failed two conditions that do not use survival, so the selection stands.
+
 ## Next
 
 The forest share is measured on today's land cover. Land that is forest now may have been open in the 1940s, so the share does not say what the photograph shows at a missed point. Whether the missed points can be seen in the 1940s photograph at all is checked next, before a third model is specified.
