@@ -12,7 +12,8 @@ to out/model2/<variant>/fold<k>/ or out/model2/<variant>/final/. A run stopped a
 killed, resumes after its last finished epoch when started again. Variant B adds the relief
 band of each sheet from data/relief/ (pipeline/10_relief.py) as a second input band, and is
 trained only when out/model2/gating_check.json (pipeline/11_gating_check.py) says the check
-passed.
+passed. With --seed, variant A is trained with another seed than the configuration's, and the
+output goes to out/model2/seeds/<seed>/A/fold<k>/.
 
 The test sheets are never loaded.
 
@@ -21,6 +22,7 @@ Usage:
     python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold 1 --until 06:50
     python pipeline/06_train.py --config config/model_v2.yaml --variant B --fold 1
     python pipeline/06_train.py --config config/model_v2.yaml --fold 1 --epochs 1 --samples-per-epoch 64
+    python pipeline/06_train.py --config config/model_v2.yaml --fold 1 --seed 20261212
 """
 
 import argparse
@@ -34,6 +36,7 @@ import numpy as np
 import torch
 import yaml
 
+from skanska_smavatten.crossval import seed_run
 from skanska_smavatten.model import UNet, find_peaks, focal_loss, match_count, predict_sheet, scores
 from skanska_smavatten.relief import load_relief
 from skanska_smavatten.sheets import SheetData, load_sheet
@@ -236,17 +239,27 @@ def main() -> None:
     group.add_argument("--fold", choices=["1", "2", "3", "4", "final"], help="fold to hold out, or final")
     group.add_argument("--device", choices=["cpu", "mps"], help="overrides the device in the configuration")
     group.add_argument("--until", metavar="HH:MM", help="start no epoch that would end after this local time")
+    group.add_argument("--seed", type=int, help="another training seed, for variant A; written under seeds/<seed>/")
     group.add_argument("--epochs", type=int, help="short test run: fewer epochs, written under smoke/")
     group.add_argument("--samples-per-epoch", type=int, help="short test run: fewer chips per epoch")
     args = parser.parse_args()
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     if "development_folds" not in cfg["split"]:
+        if args.seed is not None:
+            parser.error("--seed is for protocol 2")
         args.out = args.out or Path("out/model")
         train_protocol1(cfg, args)
         return
     if args.fold is None:
         parser.error("protocol 2 needs --fold")
     args.out = args.out or Path("out/model2")
+    if args.seed is not None:
+        if args.variant != "A":
+            parser.error("--seed is for variant A")
+        try:
+            cfg, args.out = seed_run(cfg, args.seed, args.out)
+        except ValueError as err:
+            parser.error(str(err))
     sys.exit(train_protocol2(cfg, args))
 
 

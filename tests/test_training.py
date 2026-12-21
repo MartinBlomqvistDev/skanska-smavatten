@@ -111,7 +111,8 @@ def test_train_run_on_mps(tmp_path: Path) -> None:
     assert model is not None and next(model.parameters()).device.type == "mps"
 
 
-def test_protocol2_fold_run_end_to_end(tmp_path: Path) -> None:
+def _fold_command(tmp_path: Path) -> list[str]:
+    """Writes three sheets in two folds and a configuration; returns a short run that holds out fold 2."""
     prepared = tmp_path / "prepared"
     folds = [["s1", "s2"], ["s3"]]
     for i, code in enumerate(c for fold in folds for c in fold):
@@ -127,15 +128,38 @@ def test_protocol2_fold_run_end_to_end(tmp_path: Path) -> None:
     config = tmp_path / "model_v2.yaml"
     config.write_text(yaml.safe_dump(cfg), encoding="utf-8")
     command = [sys.executable, "pipeline/06_train.py", "--config", str(config), "--prepared", str(prepared)]
-    command += ["--out", str(tmp_path / "out"), "--fold", "2", "--epochs", "1", "--samples-per-epoch", "8"]
-    subprocess.run(command, check=True, capture_output=True)
+    return [*command, "--out", str(tmp_path / "out"), "--fold", "2", "--epochs", "1", "--samples-per-epoch", "8"]
+
+
+def test_protocol2_fold_run_end_to_end(tmp_path: Path) -> None:
+    subprocess.run(_fold_command(tmp_path), check=True, capture_output=True)
     run_dir = tmp_path / "out" / "smoke" / "A" / "fold2"
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     assert run["train_sheets"] == ["s1", "s2"] and run["held_out_sheets"] == ["s3"]
     assert run["smoke_test"] and run["device"] == "cpu" and run["epochs"] == 1
     heat = np.load(run_dir / "heat" / "s3.npz")["heat"]
     assert heat.shape == (320, 320) and np.isfinite(heat).all()
-    assert run["bands"] == ["photo"]
+    assert run["bands"] == ["photo"] and run["seed"] == CFG["seed"]
+
+
+def test_another_seed_trains_another_model_in_its_own_folder(tmp_path: Path) -> None:
+    command, seed = _fold_command(tmp_path), CFG["seed"] + 1
+    subprocess.run(command, check=True, capture_output=True)
+    subprocess.run([*command, "--seed", str(seed)], check=True, capture_output=True)
+    own, other = (tmp_path / "out" / part / "smoke" / "A" / "fold2" for part in ("", f"seeds/{seed}"))
+    assert json.loads((other / "run.json").read_text(encoding="utf-8"))["seed"] == seed
+    heats = [np.load(folder / "heat" / "s3.npz")["heat"] for folder in (own, other)]
+    assert not np.array_equal(*heats)
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [(["--seed", str(CFG["seed"])], "the configuration's own seed"), (["--seed", "1", "--variant", "B"], "for variant A")],
+)
+def test_seed_option_refuses_the_own_seed_and_variant_b(tmp_path: Path, extra: list[str], message: str) -> None:
+    done = subprocess.run([*_fold_command(tmp_path), *extra], capture_output=True, text=True)
+    assert done.returncode == 2 and message in done.stderr
+    assert not (tmp_path / "out").exists()
 
 
 def _variant_b_setup(tmp_path: Path) -> list[str]:
@@ -229,3 +253,5 @@ def test_protocol1_still_runs(tmp_path: Path) -> None:
     subprocess.run([*command, "--out", str(out)], check=True, capture_output=True)
     assert (out / "epoch_01.pt").exists()
     assert json.loads((out / "selection.json").read_text(encoding="utf-8"))["epoch"] == 1
+    refused = subprocess.run([*command, "--out", str(tmp_path / "other"), "--seed", "1"], capture_output=True, text=True)
+    assert refused.returncode == 2 and "for protocol 2" in refused.stderr and not (tmp_path / "other").exists()

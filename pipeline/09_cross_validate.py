@@ -14,11 +14,13 @@ variants are complete, the three conditions for selecting B over A are checked. 
 the CSV that pipeline/12_forest_share.py writes; the Spearman correlation between each sheet's F1
 and its forest share is then reported too, and the shares used are stored with the results.
 
-Writes out/model2/crossval.json and prints a summary.
+Writes out/model2/crossval.json and prints a summary. With --seed, the folds are read from
+out/model2/seeds/<seed>/ and crossval.json is written there.
 
 Usage:
     python pipeline/09_cross_validate.py --config config/model_v2.yaml --forest out/forest_share.csv
     python pipeline/09_cross_validate.py --config config/model_v2.yaml
+    python pipeline/09_cross_validate.py --config config/model_v2.yaml --seed 20261212
 """
 
 import argparse
@@ -36,6 +38,7 @@ from skanska_smavatten.crossval import (
     forest_correlation,
     out_of_fold_heatmaps,
     score_sheet,
+    seed_run,
     select_b,
     sheet_survival,
     summarise,
@@ -73,8 +76,14 @@ def main() -> None:
     parser.add_argument("--model-dir", type=Path, default=Path("out/model2"))
     parser.add_argument("--forest", type=Path, help="forest shares from pipeline/12_forest_share.py")
     parser.add_argument("--out", type=Path, help="output file (default <model-dir>/crossval.json)")
+    parser.add_argument("--seed", type=int, help="score the runs with this seed, under <model-dir>/seeds/<seed>/")
     args = parser.parse_args()
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if args.seed is not None:
+        try:
+            cfg, args.model_dir = seed_run(cfg, args.seed, args.model_dir)
+        except ValueError as err:
+            parser.error(str(err))
     folds = cfg["split"]["development_folds"]
     sheets = [code for fold in folds for code in fold]
     thresholds = sorted(cfg["thresholds"])
