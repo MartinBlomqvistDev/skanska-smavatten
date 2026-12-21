@@ -177,6 +177,9 @@ def test_model_effort_and_agent_type_are_checked() -> None:
     rows[1]["params"]["output_config"]["effort"] = "max"
     assert any("request on" in r for r in _check(rows))
     rows = _transcript()
+    rows[1]["params"]["model"] = "claude-opus-5-6"
+    assert any("request on claude-opus-5-6" in r for r in _check(rows))
+    rows = _transcript()
     rows[1]["querySource"] = "agent:custom:Explore"
     assert any("request from" in r for r in _check(rows))
     rows = _transcript()
@@ -184,7 +187,8 @@ def test_model_effort_and_agent_type_are_checked() -> None:
     assert any("reply on" in r for r in _check(rows))
     assert any("agent" in r for r in _check(_transcript(), META | {"agentType": "general-purpose"}))
     assert any("agent" in r for r in _check(_transcript(), META | {"isBuiltIn": False}))
-    assert any("agent" in r for r in _check(_transcript(), META | {"pickedEffortModel": "claude-haiku-5-5"}))
+    # A session on another model leaves its name in the meta file; the replies and requests decide.
+    assert _check(_transcript(), META | {"pickedEffortModel": "claude-opus-5-6"}) == []
 
 
 def test_the_prompt_must_be_the_preamble_the_instruction_and_the_fixed_sentence() -> None:
