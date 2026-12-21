@@ -100,9 +100,6 @@ def main() -> None:
         s = load_sheet(args.prepared / f"{code}.npz")
         if s.offset_measured:
             raise SystemExit(f"{code} was prepared with a measured offset; the protocol keeps the frozen offset")
-        tr = s.transform
-        if not (math.isclose(tr.a, 1.0, abs_tol=1e-6) and math.isclose(tr.e, -1.0, abs_tol=1e-6) and tr.b == tr.d == 0):
-            raise SystemExit(f"{code} is not on a north-up 1 m grid; distances in metres would not be pixels")
         heat = np.load(args.test_dir / "heat" / "model2" / f"{code}.npz")["heat"].astype(np.float32)
         det = find_peaks(heat, s.mask, threshold, int(cfg["min_peak_distance_m"]))[:, :2]
         refs = s.points[inside_mask(s.points, s.mask)]

@@ -16,7 +16,7 @@ import rasterio
 from affine import Affine
 from rasterio.merge import merge
 
-from skanska_smavatten.geo import sheet_bbox_sweref
+from skanska_smavatten.geo import require_metre_grid, sheet_bbox_sweref
 
 BASE_URL = "https://aerialtiles.gis.lu.se"
 USER_AGENT = "geo-research-script/0.1"
@@ -100,9 +100,14 @@ def load_window(tif_dir: Path, bounds: tuple[float, float, float, float]) -> tup
     Returns:
         A (rows, cols) array of the first band at the tiles' 1 m resolution, and the affine
         transform that maps (col, row) pixel coordinates to SWEREF 99 TM (easting, northing).
+
+    Raises:
+        ValueError: If a tile is not north-up at 1 m per pixel.
     """
     sources = [rasterio.open(p) for p in sorted(glob.glob(str(tif_dir / "*.tif")))]
     try:
+        for src in sources:
+            require_metre_grid(src.transform, Path(src.name).name)
         arr, transform = merge(sources, bounds=bounds, nodata=0)
     finally:
         for src in sources:

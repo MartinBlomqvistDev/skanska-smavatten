@@ -81,14 +81,7 @@ from skanska_smavatten.visibility import (
 
 
 def detections_on(data: SheetData, heat: np.ndarray, threshold: float, protocol: dict) -> np.ndarray:
-    """The sheet's detections at the threshold, as (row, col).
-
-    Raises:
-        SystemExit: If the sheet is not on a north-up 1 m grid.
-    """
-    tr = data.transform
-    if not (math.isclose(tr.a, 1.0, abs_tol=1e-6) and math.isclose(tr.e, -1.0, abs_tol=1e-6) and tr.b == tr.d == 0):
-        raise SystemExit(f"{data.sheet} is not on a north-up 1 m grid; distances in metres would not be pixels")
+    """The sheet's detections at the threshold, as (row, col)."""
     return find_peaks(heat, data.mask, threshold, int(protocol["min_peak_distance_m"]))[:, :2]
 
 

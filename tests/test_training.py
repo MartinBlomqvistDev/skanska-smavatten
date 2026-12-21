@@ -32,7 +32,7 @@ def _sheet(code: str, seed: int) -> SheetData:
     points = rng.uniform(40, 280, (5, 2)).round()
     for r, c in points.astype(int):
         image[r - 3 : r + 4, c - 3 : c + 4] = 20  # a dark spot at each point
-    return SheetData(code, image, np.ones((320, 320), bool), Affine.identity(), points, (0.0, 0.0), False)
+    return SheetData(code, image, np.ones((320, 320), bool), Affine(1, 0, 0, 0, -1, 0), points, (0.0, 0.0), False)
 
 
 def test_sampler_turns_the_relief_band_with_the_photo() -> None:

@@ -334,7 +334,7 @@ def test_relief_step_redoes_a_sheet_without_a_log_entry(tmp_path: Path, monkeypa
     monkeypatch.setattr(step, "relief_for_grid", fake_relief_for_grid)
     monkeypatch.setattr(step, "read_credentials", lambda env: ("user", "password"))
     sheet = SheetData(
-        "2D0f", np.ones((6, 7), np.uint8), np.ones((6, 7), bool), Affine.identity(), np.zeros((0, 2)), (0, 0), False
+        "2D0f", np.ones((6, 7), np.uint8), np.ones((6, 7), bool), Affine(1, 0, 0, 0, -1, 0), np.zeros((0, 2)), (0, 0), False
     )
     save_sheet(sheet, tmp_path / "prep" / "2D0f.npz")
     out = tmp_path / "relief"

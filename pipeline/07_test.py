@@ -17,6 +17,7 @@ import numpy as np
 import torch
 import yaml
 
+from skanska_smavatten.evaluation import percent_error
 from skanska_smavatten.model import UNet, find_peaks, match_count, predict_sheet, scores
 from skanska_smavatten.sheets import load_sheet
 
@@ -52,7 +53,7 @@ def main() -> None:
             "report_count": report_count,
             "report_points": len(refs),
             "detections": len(det),
-            "count_error_pct": round(100 * (len(det) - report_count) / report_count, 1),
+            "count_error_pct": percent_error(len(det), report_count),
             "matched": matched,
             **{k: round(v, 3) for k, v in scores(len(det), len(refs), matched).items()},
         }

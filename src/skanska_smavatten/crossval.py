@@ -6,7 +6,6 @@ variant's finished folds. Also the output folder of a run with another training 
 """
 
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 
+from skanska_smavatten.geo import require_metre_grid
 from skanska_smavatten.model import find_peaks, match_pairs, scores
 from skanska_smavatten.reference import load_points
 from skanska_smavatten.sheets import SheetData, world_to_pixels
@@ -269,9 +269,7 @@ def match_counts(detections: np.ndarray, data: SheetData, surviving: np.ndarray,
     Raises:
         ValueError: If the flags do not fit the sheet, or its pixels are not 1 m.
     """
-    tr = data.transform
-    if not (math.isclose(abs(tr.a), 1.0, abs_tol=1e-6) and math.isclose(abs(tr.e), 1.0, abs_tol=1e-6) and tr.b == tr.d == 0):
-        raise ValueError(f"{data.sheet} is not on a 1 m grid; distances in metres would not be pixels")
+    require_metre_grid(data.transform, data.sheet)
     if len(surviving) != len(data.points):
         raise ValueError(f"{len(surviving)} surviving flags for {len(data.points)} points on {data.sheet}")
     inside = inside_mask(data.points, data.mask)

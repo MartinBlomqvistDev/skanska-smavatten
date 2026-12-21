@@ -161,10 +161,14 @@ def write_points(rows: list[dict], path: Path) -> None:
     """Writes extracted rows as CSV.
 
     Args:
-        rows: Rows as returned by extract; must not be empty, since the header is taken from
-            the first row's keys.
+        rows: Rows as returned by extract. The header is taken from the first row's keys.
         path: Output file; missing parent directories are created.
+
+    Raises:
+        ValueError: If there are no rows. A file already at path is then left as it is.
     """
+    if not rows:
+        raise ValueError(f"no reference points to write to {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))

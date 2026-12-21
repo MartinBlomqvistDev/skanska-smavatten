@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from affine import Affine
 
-from skanska_smavatten.sheets import split_sheets, world_to_pixels
+from skanska_smavatten.sheets import SheetData, load_sheet, save_sheet, split_sheets, world_to_pixels
 
 
 def _config(tmp_path: Path) -> Path:
@@ -44,3 +44,13 @@ def test_world_to_pixels_puts_pixel_centres_on_integers() -> None:
     world = np.array([[400_005.5, 6_099_996.5], [400_000.0, 6_100_000.0], [400_002.0, 6_099_990.0]])
     assert world_to_pixels(world, tr).tolist() == [[3.0, 5.0], [-0.5, -0.5], [9.5, 1.5]]
     assert world_to_pixels(np.zeros((0, 2)), tr).shape == (0, 2)
+
+
+def test_load_sheet_needs_metre_pixels(tmp_path: Path) -> None:
+    for name, pixel_m in (("fine", 1.0), ("coarse", 2.0)):
+        tr = Affine(pixel_m, 0.0, 400_000.0, 0.0, -pixel_m, 6_100_000.0)
+        data = SheetData(name, np.ones((4, 5), np.uint8), np.ones((4, 5), bool), tr, np.zeros((0, 2)), (0.0, 0.0), False)
+        save_sheet(data, tmp_path / f"{name}.npz")
+    assert load_sheet(tmp_path / "fine.npz").image.shape == (4, 5)
+    with pytest.raises(ValueError, match="coarse is not on a north-up 1 m grid"):
+        load_sheet(tmp_path / "coarse.npz")
