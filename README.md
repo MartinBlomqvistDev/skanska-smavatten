@@ -147,6 +147,14 @@ uv run python pipeline/17_visibility_summary.py --config config/visibility.yaml 
 - Step 16 prepares Claude's ratings and checks them. `prepare` runs once the second rater's ratings are saved. It copies the crops in batches of 25 to new folders outside the repository and writes each batch's prompt to `rating_plan.json` there. A Claude Code subagent rates each batch. `audit` reads the transcripts of the workflow runs that rated crops, checks each rating agent against the protocol and writes the log of the attempts and Claude's ratings to `out/visibility_key/`. A batch whose first reply is not valid gets a second attempt, prepared with `--attempt 2 --batches <batch>`.
 - Step 17 reads the key, Claude's ratings in `out/visibility_key/` and the second rater's ratings in `out/visibility/`. It stops while the second rater's ratings are missing. It writes the counts per group by forest class, setting and rating batch, the validity bar, the reading per forest class and the agreement between the raters to `out/visibility_key/summary.json`. The key without positions goes to `key_public.csv` in the same folder.
 
+How many of the 1940s points have a 2000s point nearby, and how many of the 2000s points have no 1940s point nearby, by today's forest:
+
+```sh
+uv run python pipeline/18_woodland_survival.py --config config/visibility.yaml
+```
+
+The step compares the report's own points on the development sheets and writes `out/survival/woodland_survival.json`. The table is in [docs/model_results_v2.md](docs/model_results_v2.md#survival-by-todays-forest).
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
