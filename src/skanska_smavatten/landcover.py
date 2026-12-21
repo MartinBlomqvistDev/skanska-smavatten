@@ -3,6 +3,7 @@
 import sqlite3
 from pathlib import Path
 
+import numpy as np
 import shapely
 from rasterio.features import rasterize
 
@@ -117,6 +118,13 @@ def forest_share(data: SheetData, polygons: list[shapely.Geometry]) -> float:
         return 0.0
     forest = rasterize(((p, 1) for p in polygons), out_shape=data.mask.shape, transform=data.transform, dtype="uint8")
     return float(forest[data.mask].mean())
+
+
+def burn(polygons: list[shapely.Geometry], data: SheetData) -> np.ndarray:
+    """Polygons burnt onto a sheet's grid, 1 where a pixel centre lies in one."""
+    if not polygons:
+        return np.zeros(data.mask.shape, dtype=np.uint8)
+    return rasterize(((p, 1) for p in polygons), out_shape=data.mask.shape, transform=data.transform, dtype="uint8")
 
 
 def raster_bounds(data: SheetData) -> tuple[float, float, float, float]:
