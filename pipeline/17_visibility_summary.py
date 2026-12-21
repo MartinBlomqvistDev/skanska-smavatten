@@ -4,7 +4,8 @@ Reads the key and sample.json that pipeline/15_visibility_sample.py wrote, Claud
 the second rater's ratings: CSVs with the columns id, visibility and setting. Claude's ratings
 may lack crops only in whole rating batches, the batches that failed both attempts the protocol
 allows; those crops are left out of every share. The second rater must have rated every crop
-on the second rater's list, and the summary is not written without those ratings. A crop rated
+on the second rater's list, and the summary is not written without those ratings or if their
+file differs from the one the rating plan recorded before the first batch went to Claude. A crop rated
 twice, a crop outside the sample or a rating outside the protocol's levels stops the run.
 
 Counts visible, possible and not visible for each group, by forest class, by setting in the
@@ -23,11 +24,12 @@ Writes <key-dir>/summary.json and <key-dir>/key_public.csv, the key without posi
 prints the tables.
 
 Usage:
-    python pipeline/17_visibility_summary.py --config config/visibility.yaml
+    python pipeline/17_visibility_summary.py --config config/visibility.yaml --plan <folder>/rating_plan.json
 """
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -221,16 +223,21 @@ def main() -> None:
     parser.add_argument("--key-dir", type=Path, default=Path("out/visibility_key"))
     parser.add_argument("--claude", type=Path, default=Path("out/visibility_key/ratings_claude.csv"))
     parser.add_argument("--second", type=Path, default=Path("out/visibility/ratings_second_rater.csv"))
+    parser.add_argument("--plan", type=Path, required=True, help="the rating plan that step 16 wrote")
     args = parser.parse_args()
     if not args.second.exists():
         parser.error(f"{args.second} is missing; the summary is written only once the second rater has rated")
+    second_sha256 = hashlib.sha256(args.second.read_bytes()).hexdigest()
+    plan = json.loads(args.plan.read_text(encoding="utf-8"))
+    if not plan or any(e.get("second_rater_sha256") != second_sha256 for e in plan):
+        parser.error(f"{args.second} is not the file the rating plan recorded before the first batch went to Claude")
     rules = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     with (args.key_dir / "key.csv").open(encoding="utf-8") as fh:
         key = {row["id"]: row for row in csv.DictReader(fh)}
     listed = json.loads((args.key_dir / "sample.json").read_text(encoding="utf-8"))["second_rater"]
     claude = read_ratings(args.claude, set(key), complete=False)
     second = read_ratings(args.second, set(listed), complete=True)
-    summary = summarise(rules, key, claude, second, listed)
+    summary = summarise(rules, key, claude, second, listed) | {"second_rater_sha256": second_sha256}
 
     print(f"{len(summary['unrated'])} crops unrated by Claude, in batches {summary['unrated_batches']}")
     print_table("Visibility by group (Claude)", summary["by_group"])

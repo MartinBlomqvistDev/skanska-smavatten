@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import importlib.util
 import json
 import sys
@@ -231,11 +232,18 @@ def _summary(
         second_rows = ["v001,visible,open field\n", "v005,possible,farmyard\n", "v010,not visible,open field\n"]
     (tmp_path / "second.csv").write_text("id,visibility,setting\n" + "".join(second_rows), encoding="utf-8")
     (tmp_path / "visibility.yaml").write_text(rules, encoding="utf-8")
-    argv = ["16", "--config", str(tmp_path / "visibility.yaml"), "--key-dir", str(tmp_path)]
+    _plan_for(tmp_path / "second.csv", tmp_path / "plan.json")
+    argv = ["17", "--config", str(tmp_path / "visibility.yaml"), "--key-dir", str(tmp_path)]
     argv += ["--claude", str(tmp_path / "claude.csv"), "--second", str(tmp_path / "second.csv")]
-    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(sys, "argv", [*argv, "--plan", str(tmp_path / "plan.json")])
     _step("17", "visibility_summary").main()
     return json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+
+
+def _plan_for(second: Path, plan: Path) -> None:
+    """A rating plan whose entries record the second rater's file as it is now."""
+    digest = hashlib.sha256(second.read_bytes()).hexdigest()
+    plan.write_text(json.dumps([{"batch": "01", "attempt": 1, "second_rater_sha256": digest}]), encoding="utf-8")
 
 
 def _rows(levels: dict[int, str], settings: dict[int, str] | None = None, skip: tuple[int, ...] = ()) -> list[str]:
@@ -369,7 +377,14 @@ def test_summary_refuses_bad_or_incomplete_ratings(tmp_path, monkeypatch) -> Non
         _summary(tmp_path, monkeypatch, _rows(_visible(1), skip=(3,)))
     with pytest.raises(SystemExit, match="missing"):
         _summary(tmp_path, monkeypatch, claude, ["v001,visible,open field\n"])
-    (tmp_path / "second.csv").unlink()
-    monkeypatch.setattr(sys, "argv", ["16", "--key-dir", str(tmp_path), "--second", str(tmp_path / "second.csv")])
+    _summary(tmp_path, monkeypatch, claude)
+    second = tmp_path / "second.csv"
+    second.write_text(second.read_text(encoding="utf-8").replace("possible", "visible"), encoding="utf-8")
+    argv = ["17", "--config", str(tmp_path / "visibility.yaml"), "--key-dir", str(tmp_path), "--claude"]
+    argv += [str(tmp_path / "claude.csv"), "--second", str(second), "--plan", str(tmp_path / "plan.json")]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit):  # changed after the plan recorded it
+        _step("17", "visibility_summary").main()
+    second.unlink()
     with pytest.raises(SystemExit):
         _step("17", "visibility_summary").main()
