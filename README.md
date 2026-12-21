@@ -130,7 +130,7 @@ The visibility check of the missed points follows [its own protocol](docs/visibi
 uv run python pipeline/15_visibility_sample.py --config config/visibility.yaml
 uv run python pipeline/16_visibility_ratings.py prepare --root <folder outside the repository> --attempt 1
 uv run python pipeline/16_visibility_ratings.py audit --plan <folder>/rating_plan.json --transcripts <transcript folder>
-uv run python pipeline/17_visibility_summary.py --config config/visibility.yaml
+uv run python pipeline/17_visibility_summary.py --config config/visibility.yaml --plan <folder>/rating_plan.json
 ```
 
 - Step 15 draws the 250 points from the development sheets, using the out-of-fold heatmaps in `out/model2/` and Topografi 10's land cover layer. It writes their crops of the 1940s photograph and the second rater's page to `out/visibility/`. The key and `sample.json` go to `out/visibility_key/`.
