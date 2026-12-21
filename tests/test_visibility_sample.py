@@ -264,7 +264,10 @@ def test_step_15_draws_in_the_documented_order_and_step_16_reads_its_key(tmp_pat
     (out / "ratings_second_rater.csv").write_text(
         "id,visibility,setting\n" + "".join(f"{i},visible,open field\n" for i in second), encoding="utf-8"
     )
-    argv = ["16", "--config", str(config), "--key-dir", str(key), "--claude", str(key / "ratings_claude.csv")]
+    digest = hashlib.sha256((out / "ratings_second_rater.csv").read_bytes()).hexdigest()
+    (tmp_path / "plan.json").write_text(json.dumps([{"second_rater_sha256": digest}]), encoding="utf-8")
+    argv = ["17", "--config", str(config), "--key-dir", str(key), "--claude", str(key / "ratings_claude.csv")]
+    argv += ["--plan", str(tmp_path / "plan.json")]
     monkeypatch.setattr(sys, "argv", [*argv, "--second", str(out / "ratings_second_rater.csv")])
     _step("17", "visibility_summary").main()
     summary = json.loads((key / "summary.json").read_text(encoding="utf-8"))

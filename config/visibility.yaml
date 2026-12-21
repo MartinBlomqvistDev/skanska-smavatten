@@ -7,6 +7,7 @@ rater:                        # how each rating agent is started, checked in its
   effort: high
   agent_type: Explore
   preamble_sha256: 44cfa49daf5ed99d2f516fc80c4565ad9f343720f0a6ef5cf1c5b2f9bb4699bc   # of the workflow harness's text before the prompt
+  relay_sha256: 13f6d10612012e5bced4d88d9d03e2badeac37ae79cb5272b6b7b8e8637c6682   # of its text before a relayed message of the author
   project_words:              # none of these may appear in an agent's context, case ignored
     [skanska-smavatten, skanska_smavatten, skånska, skanska, småvatten, smavatten, förlorade, forlorade,
      forlor~1, topografi, crossval, model_v2, model2, visibility_key, visibility-check, visibility_protocol,

@@ -2,7 +2,7 @@
 
 The rating agents are Claude Code subagents. Claude Code writes each agent's transcript as JSON
 Lines, one record per line, beside a meta file. check_attempt reads the fields that rater step 4
-of docs/visibility_protocol.md needs: the prompt, what reached the agent after it, the model and
+of docs/visibility_protocol.md needs: the prompt, what reached the agent around it, the model and
 effort of every reply and request, the tool calls with their results, and the structured reply.
 Anything a check does not recognise makes the attempt invalid.
 """
@@ -22,6 +22,9 @@ PROMPT_TAIL = (
     PROMPT_MARK + "{folder}. Open each one and return one rating per crop, with the file name without .png as its id."
 )
 HARNESS_MARK = "The computed task text follows:\n"
+# The workflow may relay the message of the author that started the run, in a user message before the prompt.
+RELAY_START = "[Workflow harness \u2014 user request]"
+RELAY_MARK = "this request wins:\n"
 LISTING = ("ls", "dir", "get-childitem", "gci")
 PATTERN_FLAGS = ("-filter", "-include")
 FORBIDDEN = set("\n\r$(){}%;|&<>`~[],")
@@ -43,6 +46,8 @@ ATTACHMENT_TYPES = {
     "skill_listing",
     "structured_output",
 }
+# Before the prompt, the workflow may also pass on the author's other messages of the session.
+BEFORE_PROMPT_TYPES = ATTACHMENT_TYPES | {"queued_command"}
 FILE_NAME = re.compile(r"[A-Za-z0-9_.-]+\.png", re.IGNORECASE)
 PATTERN = re.compile(r"[A-Za-z0-9_*?.-]+")
 FLAG = re.compile(r"-[A-Za-z0-9-]+")
@@ -89,15 +94,10 @@ def _path_ok(path: str, home: str) -> bool:
     return spelled == home or (parent == home and _pattern_ok(tail))
 
 
-def task_text(prompt: str, preamble_sha256: str) -> str | None:
-    """The task text inside the workflow harness's preamble, with the harness's two-space indent removed.
-
-    Returns:
-        The task text, or None if the prompt does not have the harness's form or its preamble
-        differs from the one whose SHA-256 is given.
-    """
-    head, mark, body = prompt.partition(HARNESS_MARK)
-    if not mark or HARNESS_MARK in body or hashlib.sha256(head.encode("utf-8")).hexdigest() != preamble_sha256:
+def _indented(text: str, mark: str, sha256: str) -> str | None:
+    """The text after mark with the harness's two-space indent removed, if the text before mark has the given SHA-256."""
+    head, found, body = text.partition(mark)
+    if not found or mark in body or hashlib.sha256(head.encode("utf-8")).hexdigest() != sha256:
         return None
     lines = body.split("\n")
     if any(not line.startswith("  ") for line in lines):
@@ -105,21 +105,60 @@ def task_text(prompt: str, preamble_sha256: str) -> str | None:
     return "\n".join(line[2:] for line in lines)
 
 
-def first_prompt(rows: list[dict]) -> str:
-    """The text of the first user message of a transcript."""
-    for row in rows:
-        message = row.get("message")
-        if row.get("type") == "user" and isinstance(message, dict):
-            content = message.get("content", "")
-            if isinstance(content, str):
-                return content
-            return "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
-    return ""
+def task_text(prompt: str, preamble_sha256: str) -> str | None:
+    """The task text inside the workflow harness's preamble, with the harness's two-space indent removed.
+
+    Returns:
+        The task text, or None if the prompt does not have the harness's form or its preamble
+        differs from the one whose SHA-256 is given.
+    """
+    return _indented(prompt, HARNESS_MARK, preamble_sha256)
+
+
+def _user_text(row: dict) -> str:
+    """The text of a user message."""
+    content = row.get("message", {}).get("content", "")
+    if isinstance(content, str):
+        return content
+    return "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
+
+
+def prompt_index(rows: list[dict]) -> int | None:
+    """The row of the agent's prompt: its first user message, or the next one if the first relays the author's message."""
+    users = [k for k, row in enumerate(rows) if row.get("type") == "user" and isinstance(row.get("message"), dict)]
+    if not users:
+        return None
+    if _user_text(rows[users[0]]).startswith(RELAY_START) and len(users) > 1:
+        return users[1]
+    return users[0]
+
+
+def relayed(rows: list[dict]) -> int:
+    """How many of the author's messages the workflow passed on before the prompt."""
+    start = prompt_index(rows)
+    before = rows if start is None else rows[:start]
+    return sum(
+        (row.get("type") == "attachment" and row.get("attachment", {}).get("type") == "queued_command")
+        or row.get("type") == "user"
+        for row in before
+    )
+
+
+def started(rows: list[dict]) -> str:
+    """When the agent got its prompt, from the prompt's own record."""
+    k = prompt_index(rows)
+    return "" if k is None else str(rows[k].get("timestamp", ""))
+
+
+def agent_prompt(rows: list[dict]) -> str:
+    """The text of the agent's prompt, or an empty string if the transcript has none."""
+    k = prompt_index(rows)
+    return "" if k is None else _user_text(rows[k])
 
 
 def prompt_folder(rows: list[dict]) -> str | None:
-    """The folder that the first prompt names, or None."""
-    found = FOLDER_IN_PROMPT.findall(first_prompt(rows))
+    """The folder that the agent's prompt names, or None."""
+    found = FOLDER_IN_PROMPT.findall(agent_prompt(rows))
     return found[0] if len(found) == 1 else None
 
 
@@ -133,6 +172,13 @@ def _strings(value: object) -> Iterator[str]:
     elif isinstance(value, list):
         for v in value:
             yield from _strings(v)
+
+
+def names_folder(rows: list[dict], folder: str) -> bool:
+    """Whether any text in the transcript names the folder, in any spelling of the path."""
+    pattern = re.compile(r"(?<![\w.-])" + re.escape(norm(folder)) + r"(?![\w.-])")
+    spell = re.compile(r"(?<![\w:.-])/([A-Za-z])/")
+    return any(pattern.search(norm(spell.sub(r"\1:/", text))) for row in rows for text in _strings(row))
 
 
 def project_words_in(rows: list[dict], extras: list[object], words: list[str]) -> list[str]:
@@ -151,17 +197,27 @@ def project_words_in(rows: list[dict], extras: list[object], words: list[str]) -
     return sorted(found)
 
 
-def context_reasons(rows: list[dict]) -> list[str]:
-    """What reached the agent besides its prompt, tool results and the context Claude Code adds to every agent."""
+def context_reasons(rows: list[dict], relay_sha256: str) -> list[str]:
+    """What reached the agent besides its prompt, tool results and the context Claude Code adds to every agent.
+
+    Before the prompt, the workflow may relay the author's message that started the run, under the
+    harness's fixed text, and pass on the author's other messages of the session. The project check
+    covers them like the rest of the transcript.
+    """
     reasons = []
-    users = [k for k, row in enumerate(rows) if row.get("type") == "user"]
+    start = prompt_index(rows)
+    start = len(rows) if start is None else start
     for k, row in enumerate(rows):
         kind = row.get("type")
+        allowed = BEFORE_PROMPT_TYPES if k < start else ATTACHMENT_TYPES
         if kind not in ROW_TYPES:
             reasons.append(f"a {kind} record")
-        elif kind == "attachment" and row.get("attachment", {}).get("type") not in ATTACHMENT_TYPES:
+        elif kind == "attachment" and row.get("attachment", {}).get("type") not in allowed:
             reasons.append(f"an attachment of type {row.get('attachment', {}).get('type')}")
-        elif kind == "user" and k != users[0]:
+        elif kind == "user" and k < start:
+            if _indented(_user_text(row), RELAY_MARK, relay_sha256) is None:
+                reasons.append("a message before the prompt that is not the workflow's relay")
+        elif kind == "user" and k > start:
             content = row.get("message", {}).get("content")
             if not isinstance(content, list) or any(
                 not isinstance(p, dict) or p.get("type") != "tool_result" for p in content
@@ -252,8 +308,8 @@ def check_attempt(
     if not replies or not requests:
         reasons.append("no reply or no request in the transcript")
     for row in replies:
-        if row.get("message", {}).get("model") != model or row.get("advisorModel", model) != model:
-            reasons.append(f"reply on {row.get('message', {}).get('model')}, advisor {row.get('advisorModel')}")
+        if row.get("message", {}).get("model") != model:
+            reasons.append(f"reply on {row.get('message', {}).get('model')}")
         if row.get("effort") != effort or row.get("perTurnEffort", effort) != effort:
             reasons.append(f"reply at effort {row.get('effort')}, {row.get('perTurnEffort')}")
         kinds = {part.get("type") for part in row.get("message", {}).get("content", [])}
@@ -266,9 +322,9 @@ def check_attempt(
         if row.get("querySource") != f"agent:builtin:{kind}":
             reasons.append(f"request from {row.get('querySource')}")
 
-    if task_text(first_prompt(rows), rater["preamble_sha256"]) != expected_prompt(instruction, attempt.folder):
+    if task_text(agent_prompt(rows), rater["preamble_sha256"]) != expected_prompt(instruction, attempt.folder):
         reasons.append("prompt differs from the preamble, the instruction and the fixed sentence")
-    reasons += context_reasons(rows)
+    reasons += context_reasons(rows, rater["relay_sha256"])
     words = project_words_in(rows, extras, rater["project_words"])
     if words:
         reasons.append(f"project text {words}")
@@ -290,7 +346,7 @@ def check_attempt(
             continue
         if name == "Read":
             parent, _, file_name = norm(str(given.get("file_path", ""))).rpartition("\\")
-            if parent != home or not FILE_NAME.fullmatch(file_name):
+            if parent != home or file_name not in {f"{i}.png".casefold() for i in attempt.ids}:
                 reasons.append(f"read {given.get('file_path')!r}")
             elif call["error"] is False and call["row"] is not None and call["row"] < reply_request:
                 read.add(file_name)

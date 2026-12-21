@@ -38,14 +38,17 @@ import yaml
 from skanska_smavatten.rating import (
     PROMPT_MARK,
     Attempt,
+    agent_prompt,
     batches,
     check_attempt,
     expected_prompt,
-    first_prompt,
+    names_folder,
     norm,
     prompt_folder,
     read_plan,
+    relayed,
     settle,
+    started,
 )
 from skanska_smavatten.visibility import read_ratings
 
@@ -61,6 +64,7 @@ LOG_COLUMNS = (
     "valid",
     "files_read",
     "tool_calls",
+    "relayed",
     "reason",
 )
 
@@ -70,6 +74,9 @@ def prepare(rules: dict, crops: Path, root: Path, attempt: int, chosen: list[str
     root = root.resolve()
     if root.is_relative_to(REPOSITORY):
         raise SystemExit(f"{root} lies inside the repository; the batches go to a folder outside it")
+    named = [w for w in rules["rater"]["project_words"] if w.casefold() in str(root).casefold()]
+    if named:
+        raise SystemExit(f"{root} holds the project words {named}; every prompt names its folder")
     if not second.exists():
         raise SystemExit(f"{second} is missing; the second rater rates and saves before the first batch goes to Claude")
     read_ratings(second, set(json.loads(sample.read_text(encoding="utf-8"))["second_rater"]), complete=True)
@@ -86,6 +93,8 @@ def prepare(rules: dict, crops: Path, root: Path, attempt: int, chosen: list[str
     instruction = Path(rules["instruction"]).read_text(encoding="utf-8")
     plan_path = root / "rating_plan.json"
     plan = json.loads(plan_path.read_text(encoding="utf-8")) if plan_path.exists() else []
+    if any(e["second_rater_sha256"] != second_sha256 for e in plan):
+        raise SystemExit(f"{second} has changed since the first batch was prepared")
     targets = chosen or sorted(groups)
     for batch in targets:
         if (root / f"b{batch}_{attempt}").exists() or any(e["batch"] == batch and e["attempt"] == attempt for e in plan):
@@ -103,28 +112,49 @@ def prepare(rules: dict, crops: Path, root: Path, attempt: int, chosen: list[str
 
 def read_json_lines(path: Path) -> list[dict]:
     """The records of a JSON Lines file."""
-    with path.open(encoding="utf-8") as fh:
-        return [json.loads(line) for line in fh if line.strip()]
+    try:
+        with path.open(encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+    except (OSError, json.JSONDecodeError) as err:
+        raise SystemExit(f"{path} cannot be read ({err}); audit once every agent has finished") from err
+
+
+def read_text(path: Path) -> str:
+    """A text file that Claude Code writes beside a transcript."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as err:
+        raise SystemExit(f"{path} cannot be read ({err}); audit once every agent has finished") from err
 
 
 def audit(rules: dict, plan: list[Attempt], folders: list[Path], key_dir: Path) -> None:
     """Checks every rating agent, settles each batch and writes the log and Claude's ratings."""
     key_dir.mkdir(parents=True, exist_ok=True)
     (key_dir / "ratings_claude.csv").unlink(missing_ok=True)
+    (key_dir / "rating_log.csv").unlink(missing_ok=True)
     instruction = Path(rules["instruction"]).read_text(encoding="utf-8")
     by_folder = {norm(a.folder): a for a in plan}
     logs, results, ratings, stops = [], {}, {}, []
-    for transcript in sorted(p for folder in folders for p in folder.rglob("agent-*.jsonl")):
+    transcripts = sorted({p.resolve() for folder in folders for p in folder.rglob("agent-*.jsonl")})
+    for transcript in transcripts:
         rows = read_json_lines(transcript)
-        if PROMPT_MARK not in first_prompt(rows):
-            continue
-        meta = json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))
-        prefix = transcript.with_suffix(".prefix.json")
-        extras = [meta] + ([json.loads(prefix.read_text(encoding="utf-8"))] if prefix.exists() else [])
-        started = next((r["timestamp"] for r in rows if r.get("timestamp")), "")
         named = prompt_folder(rows)
         attempt = by_folder.get(norm(named)) if named else None
-        row = dict.fromkeys(LOG_COLUMNS, "") | {"agent": transcript.stem, "started": started, "valid": 0}
+        if attempt is None:
+            mentioned = [a for a in plan if names_folder(rows, a.folder)]
+            if PROMPT_MARK not in agent_prompt(rows) and not mentioned:
+                continue
+            attempt = mentioned[0] if len(mentioned) == 1 and not named else None
+        meta = json.loads(read_text(transcript.with_suffix(".meta.json")))
+        prefix = transcript.with_suffix(".prefix.json")
+        extras = [meta] + ([json.loads(read_text(prefix))] if prefix.exists() else [])
+        start = started(rows)
+        row = dict.fromkeys(LOG_COLUMNS, "") | {
+            "agent": transcript.stem,
+            "started": start,
+            "valid": 0,
+            "relayed": relayed(rows),
+        }
         if attempt is None:
             logs.append(row | {"folder": PureWindowsPath(named).name if named else "", "reason": "no folder of the plan"})
             stops.append(f"{transcript.stem} rates a folder that is not in the plan")
@@ -136,7 +166,7 @@ def audit(rules: dict, plan: list[Attempt], folders: list[Path], key_dir: Path) 
             continue
         check = check_attempt(rows, meta, extras, attempt, instruction, rules["rater"])
         valid = not check["reasons"]
-        results[attempt.folder] = {"valid": valid, "started": started}
+        results[attempt.folder] = {"valid": valid, "started": start}
         ratings[attempt.folder] = check["ratings"]
         row |= {
             "model": meta.get("pickedEffortModel", ""),
