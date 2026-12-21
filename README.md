@@ -124,6 +124,16 @@ uv run --group figures python pipeline/14_then_and_now.py --config config/model_
 - Step 13 runs the test once: model 2, model 1 and the baseline on the four test sheets. Model 2 also runs on the three former test sheets, reported apart as the secondary evaluation. The models predict on the device the final model was trained on. The results go to `out/model2/test/test.json`; once that file exists, the step does nothing.
 - Step 14 chooses a window of a test sheet by a fixed rule and draws it in the 1940s photograph and in today's orthophoto: the figure at the top. It reads Topografi 10's building and land cover layers (`data/topografi10/byggnadsverk/byggnadsverk_ln12.gpkg`, `data/topografi10/mark/mark_ln12.gpkg`). It reads the orthophoto window once into `data/orthophoto/`; that read needs access to Ortofoto Nedladdning on the same Geotorget login.
 
+Two more training seeds show how much variant A's out-of-fold macro F1 moves when only the seed changes. Train folds 1 to 4 and run step 09 for each seed in `config/seed_spread.yaml`:
+
+```sh
+uv run python pipeline/06_train.py --config config/model_v2.yaml --fold 1 --seed 20261212
+uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --seed 20261212
+uv run python pipeline/19_seed_spread.py --config config/seed_spread.yaml
+```
+
+Each seed's output goes to `out/model2/seeds/<seed>/`. Step 19 compares the three seeds and writes `out/model2/seed_spread.json`. It also computes the margin in macro F1 by which a new model must beat the current one in the next protocol. The rule for that margin is in the configuration and was written before the runs.
+
 The visibility check of the missed points follows [its own protocol](docs/visibility_protocol.md):
 
 ```sh

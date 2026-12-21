@@ -1,0 +1,11 @@
+# How much variant A's out-of-fold macro F1 moves when only the training seed changes.
+# Written before the runs. The test sheets are not used.
+protocol_config: config/model_v2.yaml
+variant: A
+seeds: [20261212, 20261213]   # besides protocol 2's own seed, 20261211
+# The rule for the next protocol: each model is cross-validated with the same three seeds. A new
+# model is selected only if its mean macro F1 over the seeds exceeds the current model's by more
+# than the margin. The margin is the larger of protocol 2's (select_b_if.min_macro_f1_gain) and
+# the largest difference between two of variant A's three seeds, each at its own threshold.
+# Under a normal model, two models that differ only by seed pass that margin in at most about 7 of
+# 100 comparisons. Three seeds give a rough scale for the seed's effect on these sheets, no more.
