@@ -1,6 +1,7 @@
 import csv
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -437,6 +438,20 @@ def test_script_rejects_a_fold_that_does_not_match_the_configuration(
     _edit_run(tmp_path / "model2" / "A" / "fold1" / "run.json", **changes)
     with pytest.raises(SystemExit, match=message):
         _run(args, monkeypatch)
+
+
+def test_script_scores_the_runs_of_another_seed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    args, seed = _tree(tmp_path, {"A": A_HITS}), TRAINING["seed"] + 1
+    folder = tmp_path / "model2" / "seeds" / str(seed)
+    shutil.copytree(tmp_path / "model2" / "A", folder / "A")
+    with pytest.raises(SystemExit, match=f"seed is {TRAINING['seed']} in run.json and {seed}"):
+        _run([*args, "--seed", str(seed)], monkeypatch)
+    for k in (1, 2):
+        _edit_run(folder / "A" / f"fold{k}" / "run.json", seed=seed)
+    _run([*args, "--seed", str(seed)], monkeypatch)
+    report = json.loads((folder / "crossval.json").read_text(encoding="utf-8"))
+    assert {fold["seed"] for fold in report["variants"]["A"]["folds"]} == {seed}
+    assert not (tmp_path / "model2" / "crossval.json").exists()
 
 
 def test_script_stops_when_a_heatmap_is_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -2,7 +2,7 @@
 
 Matching per sheet, surviving and vanished points, the threshold choice, the rule for selecting
 variant B over A, the correlation of F1 with forest share, and the out-of-fold heatmaps of each
-variant's finished folds.
+variant's finished folds. Also the output folder of a run with another training seed.
 """
 
 import json
@@ -488,6 +488,25 @@ def forest_correlation(f1: dict[str, float], forest_share: dict[str, float]) -> 
         return Correlation(rho=None, p_value=None, sheets=len(codes))
     result = spearmanr(x, y)
     return Correlation(rho=float(result.statistic), p_value=float(result.pvalue), sheets=len(codes))
+
+
+def seed_run(cfg: dict, seed: int, model_dir: Path) -> tuple[dict, Path]:
+    """The configuration and output directory of protocol 2 runs with another training seed.
+
+    Args:
+        cfg: The protocol 2 configuration.
+        seed: The training seed to use in its place.
+        model_dir: The directory of protocol 2's own runs, such as out/model2.
+
+    Returns:
+        The configuration with the seed replaced, and model_dir/seeds/<seed>.
+
+    Raises:
+        ValueError: If seed is the configuration's own.
+    """
+    if seed == cfg["seed"]:
+        raise ValueError(f"{seed} is the configuration's own seed, trained without --seed")
+    return cfg | {"seed": seed}, model_dir / "seeds" / str(seed)
 
 
 def out_of_fold_heatmaps(variant_dir: Path, cfg: dict) -> tuple[dict[str, Path], list[dict]]:
