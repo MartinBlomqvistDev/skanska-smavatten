@@ -255,6 +255,29 @@ def wilson_interval(successes: int, total: int, z: float = 1.959964) -> tuple[fl
     return max(0.0, centre - margin), min(1.0, centre + margin)
 
 
+def share_by_class(classes: list[str], flags: np.ndarray) -> dict[str, dict]:
+    """The share of flagged points in each forest class and in all together, with Wilson 95 % intervals.
+
+    Args:
+        classes: Each point's forest class, one of FOREST_CLASSES.
+        flags: Each point's flag, in the same order.
+
+    Returns:
+        {class: {"points": n, "flagged": k, "share": k / n, "low": ..., "high": ...}} for each of
+        FOREST_CLASSES and "all"; share, low and high are None when a class has no points.
+    """
+    flags = np.asarray(flags, dtype=bool)
+    if len(classes) != len(flags) or set(classes) - set(FOREST_CLASSES):
+        raise ValueError("need one forest class from FOREST_CLASSES per flag")
+    out = {}
+    for name in (*FOREST_CLASSES, "all"):
+        picked = flags if name == "all" else flags[np.array([c == name for c in classes], dtype=bool)]
+        n, k = len(picked), int(picked.sum())
+        low, high = wilson_interval(k, n) if n else (None, None)
+        out[name] = {"points": n, "flagged": k, "share": k / n if n else None, "low": low, "high": high}
+    return out
+
+
 def reading(low: float, high: float, share: float, photograph_from: float, other_source_below: float) -> tuple[str, bool]:
     """The protocol's reading of one forest class, and whether its interval keeps to that reading.
 

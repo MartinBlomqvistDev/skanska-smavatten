@@ -44,9 +44,11 @@ def surviving_mask(points_1940: np.ndarray, points_2000: np.ndarray, radius_m: f
 def sheet_survival(points_csv: Path, data: SheetData, radius_m: float) -> np.ndarray:
     """Surviving flag of each 1940s reference point of a prepared sheet, in the order of data.points.
 
-    Both epochs are read as printed. The offset is left out, since it would move both alike. The
-    1940s points are checked to map onto data.points one by one with the sheet's offset and
-    transform, so that each flag belongs to the point at the same index.
+    Both epochs are read as printed, without the sheet's offset. In the figure the 2000s points
+    lie about 17 m from the 1940s points for the same water. This rule does not correct for that;
+    pipeline/18_woodland_survival.py measures it. The 1940s points are checked to map onto
+    data.points one by one with the sheet's offset and transform, so that each flag belongs to
+    the point at the same index.
 
     Args:
         points_csv: Reference points CSV written by pipeline/02_extract_reference.py.
