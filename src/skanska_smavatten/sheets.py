@@ -10,7 +10,7 @@ from affine import Affine
 from rasterio.features import rasterize
 
 from skanska_smavatten.evaluation import measure_offset
-from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bbox_sweref, sheet_bounds_rt90, transform
+from skanska_smavatten.geo import RT90, SWEREF99TM, require_metre_grid, sheet_bbox_sweref, sheet_bounds_rt90, transform
 from skanska_smavatten.imagery import load_window
 from skanska_smavatten.reference import OFFSET_M, load_points
 
@@ -176,13 +176,18 @@ def load_sheet(path: Path) -> SheetData:
 
     Returns:
         The sheet as it was saved.
+
+    Raises:
+        ValueError: If the sheet is not north-up at 1 m per pixel.
     """
     z = np.load(path)
+    grid = Affine(*z["transform"])
+    require_metre_grid(grid, str(z["sheet"]))
     return SheetData(
         sheet=str(z["sheet"]),
         image=z["image"],
         mask=z["mask"],
-        transform=Affine(*z["transform"]),
+        transform=grid,
         points=z["points"],
         offset_m=(float(z["offset_m"][0]), float(z["offset_m"][1])),
         offset_measured=bool(z["offset_measured"]),

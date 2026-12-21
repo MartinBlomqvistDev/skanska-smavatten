@@ -30,9 +30,9 @@ class Evaluation(BaseModel):
         detected_count: Accepted candidates inside the sheet.
         detected_area_m2: Total area of the accepted candidates, rounded to whole square metres.
         count_error_pct: (detected_count - reference_count) / reference_count in percent,
-            rounded to one decimal.
+            rounded to one decimal; None when the reference count is 0.
         area_error_pct: (detected_area_m2 - reference_area_m2) / reference_area_m2 in percent,
-            rounded to one decimal.
+            rounded to one decimal; None when the reference area is 0.
         reference_points_found: Reference points, frozen offset applied, with an accepted
             detection within the radius.
         detections_on_reference: Accepted detections with a reference point within the radius.
@@ -50,8 +50,8 @@ class Evaluation(BaseModel):
     reference_area_m2: int
     detected_count: int
     detected_area_m2: int
-    count_error_pct: float
-    area_error_pct: float
+    count_error_pct: float | None
+    area_error_pct: float | None
     reference_points_found: int
     detections_on_reference: int
     ceiling_points_with_any_candidate: int
@@ -76,6 +76,11 @@ def nearest_distances(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.hypot(*(a[:, None, :] - b[None, :, :]).transpose(2, 0, 1)).min(axis=1)
 
 
+def percent_error(value: float, reference: float) -> float | None:
+    """The error of value against reference in percent, rounded to one decimal; None when reference is 0."""
+    return round(100 * (value - reference) / reference, 1) if reference else None
+
+
 def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, float] | None, int]:
     """Re-estimates the reference offset the way it was fixed on 2D9h.
 
@@ -94,6 +99,8 @@ def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, 
         The offset as (east, north) in metres rounded to 0.1 m, or None when no point has a
         candidate within 40 m, and the number of pairs in the last iteration (0 with None).
     """
+    if len(cand) == 0:
+        return None, 0
     off = np.array(OFFSET_M)
     pairs = np.zeros((0, 2))
     for _ in range(5):
@@ -135,7 +142,8 @@ def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, 
     summary = json.loads((baseline_dir / sheet / "summary.json").read_text(encoding="utf-8"))
     rows = list(csv.DictReader((baseline_dir / sheet / "candidates.csv").open(encoding="utf-8")))
     min_area = summary["config"]["min_area_m2"]
-    cand = np.array([(float(r["easting"]), float(r["northing"])) for r in rows if float(r["area_m2"]) >= min_area])
+    large = [r for r in rows if float(r["area_m2"]) >= min_area]
+    cand = np.array([(float(r["easting"]), float(r["northing"])) for r in large]).reshape(-1, 2)
     det = np.array([(float(r["easting"]), float(r["northing"])) for r in rows if r["accepted"] == "True"]).reshape(-1, 2)
 
     ref_count, ref_area = int(ref_row["count"]), int(ref_row["area_m2"])
@@ -146,8 +154,8 @@ def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, 
         reference_area_m2=ref_area,
         detected_count=summary["accepted"],
         detected_area_m2=summary["accepted_area_m2"],
-        count_error_pct=round(100 * (summary["accepted"] - ref_count) / ref_count, 1),
-        area_error_pct=round(100 * (summary["accepted_area_m2"] - ref_area) / ref_area, 1),
+        count_error_pct=percent_error(summary["accepted"], ref_count),
+        area_error_pct=percent_error(summary["accepted_area_m2"], ref_area),
         reference_points_found=int((nearest_distances(ref, det) < MATCH_RADIUS_M).sum()),
         detections_on_reference=int((nearest_distances(det, ref) < MATCH_RADIUS_M).sum()),
         ceiling_points_with_any_candidate=int((nearest_distances(ref, cand) < MATCH_RADIUS_M).sum()),

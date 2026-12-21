@@ -25,7 +25,7 @@ MARGIN_M = 150
 class BaselineConfig(BaseModel):
     """Thresholds and filter sizes for the baseline, read from config/baseline.yaml.
 
-    Sizes in metres are applied as pixel counts, which holds because the photos are at 1 m.
+    Sizes in metres are applied as pixel counts, which holds because load_window accepts only 1 m tiles.
     Grey levels are on the photos' 0-255 scale.
 
     Attributes:

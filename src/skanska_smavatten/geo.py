@@ -1,7 +1,9 @@
 """Coordinate helpers for the economic map sheet grid (RT90) and SWEREF 99 TM."""
 
+import math
 from functools import cache
 
+from affine import Affine
 from pyproj import Transformer
 
 RT90 = "EPSG:3021"
@@ -12,6 +14,23 @@ SHEET_SIZE_M = 5_000
 INDEX_SIZE_M = 50_000
 ORIGIN_NORTHING = 6_100_000
 ORIGIN_EASTING = 1_200_000
+
+
+def require_metre_grid(grid: Affine, name: str) -> None:
+    """Stops unless a raster is north-up at 1 m per pixel.
+
+    The package applies distances and areas in metres as pixel counts, which holds only on such a grid.
+
+    Args:
+        grid: Affine transform from (col, row) pixel coordinates to metres.
+        name: What the raster is, for the error message.
+
+    Raises:
+        ValueError: If the pixels are not 1 m, or the grid is rotated or not north-up.
+    """
+    metre = math.isclose(grid.a, 1.0, abs_tol=1e-6) and math.isclose(grid.e, -1.0, abs_tol=1e-6)
+    if not metre or grid.b != 0 or grid.d != 0:
+        raise ValueError(f"{name} is not on a north-up 1 m grid; distances in metres would not be pixels")
 
 
 @cache
