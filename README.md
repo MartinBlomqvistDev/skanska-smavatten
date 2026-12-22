@@ -26,11 +26,11 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 | First model | Done. Finds 22 to 24 % of the report's points on its three test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
 | Missed points | Done. Checks whether the points the model misses can be seen in the 1940s photographs, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)). Claude Opus 5.5 rated 38 of 150 missed points as visible. In today's woodland it was 6 of 50, so a third model needs another source there. On 40 crops, the author and Claude agreed on visible or not for 26. Reported in [docs/visibility_results.md](docs/visibility_results.md) |
-| The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
+| Later photographs | Protocol written: run the second model unchanged on Lantmäteriet's orthophotos from 1998 to 2002 (all 30 sheets) and 1985 (17 sheets), against the report's later counts ([docs/later_photos_protocol.md](docs/later_photos_protocol.md)) |
 
 ## Reference data
 
-Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in its sheets from orthophotos of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per sheet. Its figure A.1 draws each small water as a symbol in a map panel per sheet.
+Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in its sheets from aerial photographs of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per sheet. Its figure A.1 draws each small water as a symbol in a map panel per sheet.
 
 The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 25 of the 30 sheets, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
 
