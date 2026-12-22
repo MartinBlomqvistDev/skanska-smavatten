@@ -1,0 +1,41 @@
+id,visibility,setting
+v007,visible,open water
+v009,not visible,farmyard
+v012,visible,open field
+v017,possible,woodland canopy
+v023,not visible,woodland canopy
+v034,visible,open field
+v036,possible,woodland canopy
+v040,possible,woodland edge
+v041,possible,woodland canopy
+v042,visible,open field
+v050,visible,open field
+v054,possible,open field
+v056,possible,woodland edge
+v058,not visible,woodland edge
+v077,visible,open field
+v078,not visible,woodland edge
+v084,visible,wet ground
+v092,possible,woodland canopy
+v096,visible,woodland edge
+v103,visible,woodland canopy
+v109,possible,woodland canopy
+v117,visible,open field
+v123,possible,woodland canopy
+v125,visible,wet ground
+v135,possible,woodland canopy
+v155,visible,open field
+v161,visible,open field
+v173,visible,open field
+v180,visible,open field
+v204,possible,woodland canopy
+v212,possible,woodland edge
+v216,visible,open field
+v217,visible,open field
+v220,possible,woodland canopy
+v222,possible,woodland canopy
+v227,possible,woodland edge
+v230,visible,woodland edge
+v233,possible,woodland edge
+v241,visible,woodland edge
+v244,visible,woodland canopy

@@ -25,7 +25,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 | Rule-based baseline | Done. A null result, reported in [docs/baseline_results.md](docs/baseline_results.md) |
 | First model | Done. Finds 22 to 24 % of the report's points on its three test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
-| Missed points | In progress: a check of whether the points the model misses can be seen in the 1940s photographs at all, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)) |
+| Missed points | Done. Checks whether the points the model misses can be seen in the 1940s photographs, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)). Claude Opus 5.5 rated 38 of 150 missed points as visible. In today's woodland it was 6 of 50, so a third model needs another source there. On 40 crops, the author and Claude agreed on visible or not for 26. Reported in [docs/visibility_results.md](docs/visibility_results.md) |
 | The 1980s and 2000s | Planned: test the model on Lantmäteriet's historical orthophotos from 1985 and 1999 against the report's later counts |
 
 ## Reference data
@@ -147,6 +147,8 @@ uv run python pipeline/17_visibility_summary.py --config config/visibility.yaml 
 - Step 16 prepares Claude's ratings and checks them. `prepare` runs once the second rater's ratings are saved. It copies the crops in batches of 25 to new folders outside the repository and writes each batch's prompt to `rating_plan.json` there. A Claude Code subagent rates each batch. `audit` reads the transcripts of the workflow runs that rated crops, checks each rating agent against the protocol and writes the log of the attempts and Claude's ratings to `out/visibility_key/`. A batch whose first reply is not valid gets a second attempt, prepared with `--attempt 2 --batches <batch>`.
 - Step 17 reads the key, Claude's ratings in `out/visibility_key/` and the second rater's ratings in `out/visibility/`. It stops while the second rater's ratings are missing. It writes the counts per group by forest class, setting and rating batch, the validity bar, the reading per forest class and the agreement between the raters to `out/visibility_key/summary.json`. The key without positions goes to `key_public.csv` in the same folder.
 
+The ratings, the log of the attempts, the summary and the key without positions are committed in [docs/visibility/](docs/visibility/). The result is in [docs/visibility_results.md](docs/visibility_results.md).
+
 How many of the 1940s points have a 2000s point nearby, and how many of the 2000s points have no 1940s point nearby, by today's forest:
 
 ```sh
@@ -175,9 +177,9 @@ The step compares the report's own points on the development sheets and writes `
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
 | `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, and the report's table A.3 |
-| `docs/` | Protocols (each written before its run), results and the figures in `docs/img/` |
+| `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/` and the figures in `docs/img/` |
 
-Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
+Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` and the ratings in `docs/visibility/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
 
 ## Sources
 

@@ -170,6 +170,6 @@ The share of new points may be too high. According to the report (p. 44), small 
 
 Protocol 2 assumed that both epochs were printed with the same offset. The cross-validation and the test therefore compared the points as printed. On the development sheets, 434 points survive as printed and 442 with the correction. Variant B failed two conditions that do not use survival, so the selection stands.
 
-## Next
+## Visibility of the missed points
 
-The forest share is measured on today's land cover. Land that is forest now may have been open in the 1940s, so the share does not say what the photograph shows at a missed point. Whether the missed points can be seen in the 1940s photograph at all is checked next, before a third model is specified.
+The forest share is measured on today's land cover. Land that is forest now may have been open in the 1940s, so the share does not say what the photograph shows at a missed point. In the visibility check, Claude Opus 5.5 rated 150 missed points in the photograph itself. In today's woodland, it rated 6 of 50 as visible, in open land 14 of 50 and at forest edges 18 of 50 ([visibility_results.md](visibility_results.md)).

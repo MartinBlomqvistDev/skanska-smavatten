@@ -1,0 +1,900 @@
+{
+  "unrated": [],
+  "unrated_batches": [],
+  "by_group": {
+    "missed": {
+      "n": 150,
+      "unrated": 0,
+      "visible": 38,
+      "possible": 93,
+      "not visible": 19,
+      "visible_share": 0.25333333333333335,
+      "visible_low": 0.1904912268506745,
+      "visible_high": 0.3284940938937266
+    },
+    "found": {
+      "n": 50,
+      "unrated": 0,
+      "visible": 40,
+      "possible": 9,
+      "not visible": 1,
+      "visible_share": 0.8,
+      "visible_low": 0.6696289395351799,
+      "visible_high": 0.8875625003576518
+    },
+    "random": {
+      "n": 50,
+      "unrated": 0,
+      "visible": 0,
+      "possible": 0,
+      "not visible": 50,
+      "visible_share": 0.0,
+      "visible_low": 0.0,
+      "visible_high": 0.07134760017861413
+    }
+  },
+  "by_group_and_forest": {
+    "missed": {
+      "open": {
+        "n": 50,
+        "unrated": 0,
+        "visible": 14,
+        "possible": 34,
+        "not visible": 2,
+        "visible_share": 0.28,
+        "visible_low": 0.17474170598814281,
+        "visible_high": 0.4166512380904474
+      },
+      "edge": {
+        "n": 50,
+        "unrated": 0,
+        "visible": 18,
+        "possible": 25,
+        "not visible": 7,
+        "visible_share": 0.36,
+        "visible_low": 0.2413874957171047,
+        "visible_high": 0.4985898323329072
+      },
+      "woodland": {
+        "n": 50,
+        "unrated": 0,
+        "visible": 6,
+        "possible": 34,
+        "not visible": 10,
+        "visible_share": 0.12,
+        "visible_low": 0.056176001181193605,
+        "visible_high": 0.23804817495455316
+      }
+    },
+    "found": {
+      "open": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 14,
+        "possible": 2,
+        "not visible": 1,
+        "visible_share": 0.8235294117647058,
+        "visible_low": 0.5897054122922163,
+        "visible_high": 0.938088734108536
+      },
+      "edge": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 14,
+        "possible": 3,
+        "not visible": 0,
+        "visible_share": 0.8235294117647058,
+        "visible_low": 0.5897054122922163,
+        "visible_high": 0.938088734108536
+      },
+      "woodland": {
+        "n": 16,
+        "unrated": 0,
+        "visible": 12,
+        "possible": 4,
+        "not visible": 0,
+        "visible_share": 0.75,
+        "visible_low": 0.5050168327029684,
+        "visible_high": 0.8981793257983292
+      }
+    },
+    "random": {
+      "open": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 17,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.18431813738065556
+      },
+      "edge": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 17,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.18431813738065556
+      },
+      "woodland": {
+        "n": 16,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 16,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.1936076829974049
+      }
+    }
+  },
+  "by_group_and_setting": {
+    "missed": {
+      "open field": {
+        "n": 61,
+        "unrated": 0,
+        "visible": 25,
+        "possible": 35,
+        "not visible": 1,
+        "visible_share": 0.4098360655737705,
+        "visible_low": 0.29535337350659857,
+        "visible_high": 0.5350020782401383
+      },
+      "woodland canopy": {
+        "n": 23,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 16,
+        "not visible": 6,
+        "visible_share": 0.043478260869565216,
+        "visible_low": 0.007716666057951335,
+        "visible_high": 0.2099115525545071
+      },
+      "woodland edge": {
+        "n": 39,
+        "unrated": 0,
+        "visible": 7,
+        "possible": 21,
+        "not visible": 11,
+        "visible_share": 0.1794871794871795,
+        "visible_low": 0.08977265424428486,
+        "visible_high": 0.3266804579321853
+      },
+      "farmyard": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 15,
+        "not visible": 1,
+        "visible_share": 0.058823529411764705,
+        "visible_low": 0.010460400868949865,
+        "visible_high": 0.26982030858456973
+      },
+      "wet ground": {
+        "n": 9,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 6,
+        "not visible": 0,
+        "visible_share": 0.3333333333333333,
+        "visible_low": 0.12058381743407343,
+        "visible_high": 0.6457978664749412
+      },
+      "open water": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.2065493117918027,
+        "visible_high": 1.0
+      }
+    },
+    "found": {
+      "open field": {
+        "n": 39,
+        "unrated": 0,
+        "visible": 32,
+        "possible": 6,
+        "not visible": 1,
+        "visible_share": 0.8205128205128205,
+        "visible_low": 0.6733195420678146,
+        "visible_high": 0.9102273457557151
+      },
+      "woodland canopy": {
+        "n": 3,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 3,
+        "not visible": 0,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.5614970356393196
+      },
+      "woodland edge": {
+        "n": 6,
+        "unrated": 0,
+        "visible": 6,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.6096657083436265,
+        "visible_high": 1.0
+      },
+      "farmyard": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      },
+      "wet ground": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.2065493117918027,
+        "visible_high": 1.0
+      },
+      "open water": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.2065493117918027,
+        "visible_high": 1.0
+      }
+    },
+    "random": {
+      "open field": {
+        "n": 25,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 25,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.13319225276039096
+      },
+      "woodland canopy": {
+        "n": 11,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 11,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.25883296999442634
+      },
+      "woodland edge": {
+        "n": 8,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 8,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.3244075683414076
+      },
+      "farmyard": {
+        "n": 6,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 6,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.39033429165637346
+      },
+      "wet ground": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      },
+      "open water": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      }
+    }
+  },
+  "by_batch": {
+    "01": {
+      "missed": {
+        "n": 14,
+        "unrated": 0,
+        "visible": 4,
+        "possible": 9,
+        "not visible": 1,
+        "visible_share": 0.2857142857142857,
+        "visible_low": 0.11721378562701742,
+        "visible_high": 0.5464908452599742
+      },
+      "found": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 4,
+        "possible": 1,
+        "not visible": 0,
+        "visible_share": 0.8,
+        "visible_low": 0.375534627029995,
+        "visible_high": 0.9637758917743693
+      },
+      "random": {
+        "n": 6,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 6,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.39033429165637346
+      }
+    },
+    "02": {
+      "missed": {
+        "n": 15,
+        "unrated": 0,
+        "visible": 2,
+        "possible": 13,
+        "not visible": 0,
+        "visible_share": 0.13333333333333333,
+        "visible_low": 0.03736125876428492,
+        "visible_high": 0.37881983053980567
+      },
+      "found": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 5,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.5655175313406071,
+        "visible_high": 1.0
+      },
+      "random": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 5,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.43448246865939283
+      }
+    },
+    "03": {
+      "missed": {
+        "n": 9,
+        "unrated": 0,
+        "visible": 2,
+        "possible": 4,
+        "not visible": 3,
+        "visible_share": 0.2222222222222222,
+        "visible_low": 0.06322510654056959,
+        "visible_high": 0.5474110333077882
+      },
+      "found": {
+        "n": 7,
+        "unrated": 0,
+        "visible": 6,
+        "possible": 1,
+        "not visible": 0,
+        "visible_share": 0.8571428571428571,
+        "visible_low": 0.486872167860775,
+        "visible_high": 0.9743203759421759
+      },
+      "random": {
+        "n": 9,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 9,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.299145051727044
+      }
+    },
+    "04": {
+      "missed": {
+        "n": 14,
+        "unrated": 0,
+        "visible": 5,
+        "possible": 6,
+        "not visible": 3,
+        "visible_share": 0.35714285714285715,
+        "visible_low": 0.16344731650094954,
+        "visible_high": 0.6123557707570447
+      },
+      "found": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 2,
+        "not visible": 0,
+        "visible_share": 0.6,
+        "visible_low": 0.23072427940911855,
+        "visible_high": 0.8823792268590028
+      },
+      "random": {
+        "n": 6,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 6,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.39033429165637346
+      }
+    },
+    "05": {
+      "missed": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 4,
+        "possible": 11,
+        "not visible": 2,
+        "visible_share": 0.23529411764705882,
+        "visible_low": 0.09555044255436917,
+        "visible_high": 0.4726179831177426
+      },
+      "found": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 2,
+        "not visible": 0,
+        "visible_share": 0.6,
+        "visible_low": 0.23072427940911855,
+        "visible_high": 0.8823792268590028
+      },
+      "random": {
+        "n": 3,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 3,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.5614970356393196
+      }
+    },
+    "06": {
+      "missed": {
+        "n": 16,
+        "unrated": 0,
+        "visible": 5,
+        "possible": 9,
+        "not visible": 2,
+        "visible_share": 0.3125,
+        "visible_low": 0.14164643765150897,
+        "visible_high": 0.5559564434725178
+      },
+      "found": {
+        "n": 2,
+        "unrated": 0,
+        "visible": 2,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.3423802239546494,
+        "visible_high": 1.0
+      },
+      "random": {
+        "n": 7,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 7,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.35433043867586833
+      }
+    },
+    "07": {
+      "missed": {
+        "n": 14,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 10,
+        "not visible": 1,
+        "visible_share": 0.21428571428571427,
+        "visible_low": 0.07571386653293533,
+        "visible_high": 0.4758923079830535
+      },
+      "found": {
+        "n": 2,
+        "unrated": 0,
+        "visible": 2,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.3423802239546494,
+        "visible_high": 1.0
+      },
+      "random": {
+        "n": 9,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 9,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.299145051727044
+      }
+    },
+    "08": {
+      "missed": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 7,
+        "possible": 10,
+        "not visible": 0,
+        "visible_share": 0.4117647058823529,
+        "visible_low": 0.21611056673991857,
+        "visible_high": 0.6399455751507853
+      },
+      "found": {
+        "n": 7,
+        "unrated": 0,
+        "visible": 6,
+        "possible": 0,
+        "not visible": 1,
+        "visible_share": 0.8571428571428571,
+        "visible_low": 0.486872167860775,
+        "visible_high": 0.9743203759421759
+      },
+      "random": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 1,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.7934506882081973
+      }
+    },
+    "09": {
+      "missed": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 10,
+        "not visible": 4,
+        "visible_share": 0.17647058823529413,
+        "visible_low": 0.06191126589146398,
+        "visible_high": 0.4102945877077837
+      },
+      "found": {
+        "n": 8,
+        "unrated": 0,
+        "visible": 6,
+        "possible": 2,
+        "not visible": 0,
+        "visible_share": 0.75,
+        "visible_low": 0.40927542792725174,
+        "visible_high": 0.9285207879020445
+      },
+      "random": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      }
+    },
+    "10": {
+      "missed": {
+        "n": 17,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 11,
+        "not visible": 3,
+        "visible_share": 0.17647058823529413,
+        "visible_low": 0.06191126589146398,
+        "visible_high": 0.4102945877077837
+      },
+      "found": {
+        "n": 4,
+        "unrated": 0,
+        "visible": 3,
+        "possible": 1,
+        "not visible": 0,
+        "visible_share": 0.75,
+        "visible_low": 0.3006418400969081,
+        "visible_high": 0.954412739704631
+      },
+      "random": {
+        "n": 4,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 4,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.4898908403969213
+      }
+    }
+  },
+  "missed_by_forest_and_setting": {
+    "open": {
+      "open field": {
+        "n": 31,
+        "unrated": 0,
+        "visible": 12,
+        "possible": 19,
+        "not visible": 0,
+        "visible_share": 0.3870967741935484,
+        "visible_low": 0.2373310132333772,
+        "visible_high": 0.5617589151232731
+      },
+      "woodland canopy": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 1,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.7934506882081973
+      },
+      "woodland edge": {
+        "n": 4,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 3,
+        "not visible": 0,
+        "visible_share": 0.25,
+        "visible_low": 0.04558726029536886,
+        "visible_high": 0.6993581599030918
+      },
+      "farmyard": {
+        "n": 10,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 9,
+        "not visible": 1,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.2775328030260577
+      },
+      "wet ground": {
+        "n": 4,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 3,
+        "not visible": 0,
+        "visible_share": 0.25,
+        "visible_low": 0.04558726029536886,
+        "visible_high": 0.6993581599030918
+      },
+      "open water": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      }
+    },
+    "edge": {
+      "open field": {
+        "n": 20,
+        "unrated": 0,
+        "visible": 12,
+        "possible": 7,
+        "not visible": 1,
+        "visible_share": 0.6,
+        "visible_low": 0.3865814992347542,
+        "visible_high": 0.7811934687282198
+      },
+      "woodland canopy": {
+        "n": 3,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 2,
+        "not visible": 1,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.5614970356393196
+      },
+      "woodland edge": {
+        "n": 20,
+        "unrated": 0,
+        "visible": 4,
+        "possible": 11,
+        "not visible": 5,
+        "visible_share": 0.2,
+        "visible_low": 0.08065766201776073,
+        "visible_high": 0.41601743409331715
+      },
+      "farmyard": {
+        "n": 5,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 4,
+        "not visible": 0,
+        "visible_share": 0.2,
+        "visible_low": 0.03622410822563066,
+        "visible_high": 0.6244653729700049
+      },
+      "wet ground": {
+        "n": 2,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 1,
+        "not visible": 0,
+        "visible_share": 0.5,
+        "visible_low": 0.09453120463920084,
+        "visible_high": 0.9054687953607992
+      },
+      "open water": {
+        "n": 0,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 0,
+        "not visible": 0
+      }
+    },
+    "woodland": {
+      "open field": {
+        "n": 10,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 9,
+        "not visible": 0,
+        "visible_share": 0.1,
+        "visible_low": 0.017876212896073995,
+        "visible_high": 0.4041500295247722
+      },
+      "woodland canopy": {
+        "n": 19,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 14,
+        "not visible": 4,
+        "visible_share": 0.05263157894736842,
+        "visible_low": 0.009351993958601784,
+        "visible_high": 0.24638731374732356
+      },
+      "woodland edge": {
+        "n": 15,
+        "unrated": 0,
+        "visible": 2,
+        "possible": 7,
+        "not visible": 6,
+        "visible_share": 0.13333333333333333,
+        "visible_low": 0.03736125876428492,
+        "visible_high": 0.37881983053980567
+      },
+      "farmyard": {
+        "n": 2,
+        "unrated": 0,
+        "visible": 0,
+        "possible": 2,
+        "not visible": 0,
+        "visible_share": 0.0,
+        "visible_low": 0.0,
+        "visible_high": 0.6576197760453506
+      },
+      "wet ground": {
+        "n": 3,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 2,
+        "not visible": 0,
+        "visible_share": 0.3333333333333333,
+        "visible_low": 0.06149194402093078,
+        "visible_high": 0.7923404011921757
+      },
+      "open water": {
+        "n": 1,
+        "unrated": 0,
+        "visible": 1,
+        "possible": 0,
+        "not visible": 0,
+        "visible_share": 1.0,
+        "visible_low": 0.2065493117918027,
+        "visible_high": 1.0
+      }
+    }
+  },
+  "missed_without_detection_in_ring": {
+    "open": {
+      "n": 50,
+      "unrated": 0,
+      "visible": 14,
+      "possible": 34,
+      "not visible": 2,
+      "visible_share": 0.28,
+      "visible_low": 0.17474170598814281,
+      "visible_high": 0.4166512380904474
+    },
+    "edge": {
+      "n": 50,
+      "unrated": 0,
+      "visible": 18,
+      "possible": 25,
+      "not visible": 7,
+      "visible_share": 0.36,
+      "visible_low": 0.2413874957171047,
+      "visible_high": 0.4985898323329072
+    },
+    "woodland": {
+      "n": 48,
+      "unrated": 0,
+      "visible": 6,
+      "possible": 32,
+      "not visible": 10,
+      "visible_share": 0.125,
+      "visible_low": 0.0585705140436488,
+      "visible_high": 0.2470045840177115
+    }
+  },
+  "valid": {
+    "found_visible": 0.8,
+    "min_found_visible": 0.8,
+    "random_visible": 0.0,
+    "max_random_visible": 0.2,
+    "holds": true
+  },
+  "readings": {
+    "open": {
+      "missed_visible": 0.28,
+      "found_visible": 0.8235294117647058,
+      "random_visible": 0.0,
+      "passes_own_controls": true,
+      "used": true,
+      "reading": "both",
+      "firm": false
+    },
+    "edge": {
+      "missed_visible": 0.36,
+      "found_visible": 0.8235294117647058,
+      "random_visible": 0.0,
+      "passes_own_controls": true,
+      "used": true,
+      "reading": "both",
+      "firm": false
+    },
+    "woodland": {
+      "missed_visible": 0.12,
+      "found_visible": 0.75,
+      "random_visible": 0.0,
+      "passes_own_controls": true,
+      "used": true,
+      "reading": "other source",
+      "firm": true
+    }
+  },
+  "agreement": {
+    "visibility": {
+      "n": 40,
+      "equal_share": 0.45,
+      "kappa": 0.17602996254681647
+    },
+    "visible_or_not": {
+      "n": 40,
+      "equal_share": 0.65,
+      "kappa": 0.30000000000000004
+    },
+    "setting": {
+      "n": 40,
+      "equal_share": 0.5,
+      "kappa": 0.32885906040268453
+    }
+  },
+  "second_rater_sha256": "522d6257bc43f4b63554d5b563f9edf3775f50041af0538946b26cad2eb09d67"
+}

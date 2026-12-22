@@ -1,0 +1,251 @@
+id,visibility,setting
+v001,visible,open field
+v002,possible,woodland edge
+v003,possible,open field
+v004,visible,open field
+v005,possible,open field
+v006,possible,woodland canopy
+v007,visible,open water
+v008,visible,open field
+v009,not visible,farmyard
+v010,possible,wet ground
+v011,possible,woodland canopy
+v012,possible,woodland edge
+v013,possible,wet ground
+v014,visible,open field
+v015,not visible,woodland edge
+v016,visible,open field
+v017,not visible,woodland edge
+v018,possible,open field
+v019,not visible,open field
+v020,visible,woodland edge
+v021,not visible,woodland edge
+v022,not visible,woodland canopy
+v023,not visible,open field
+v024,visible,woodland edge
+v025,possible,open field
+v026,not visible,open field
+v027,possible,farmyard
+v028,visible,open field
+v029,possible,woodland edge
+v030,possible,open field
+v031,possible,woodland edge
+v032,visible,open field
+v033,possible,open field
+v034,visible,woodland edge
+v035,possible,woodland canopy
+v036,possible,open field
+v037,possible,open field
+v038,visible,open field
+v039,visible,open field
+v040,possible,woodland edge
+v041,possible,open field
+v042,visible,open field
+v043,not visible,woodland edge
+v044,possible,open field
+v045,possible,farmyard
+v046,not visible,woodland canopy
+v047,not visible,open field
+v048,not visible,open field
+v049,visible,open field
+v050,possible,farmyard
+v051,visible,open field
+v052,possible,open field
+v053,not visible,woodland edge
+v054,not visible,woodland canopy
+v055,visible,open field
+v056,not visible,woodland canopy
+v057,possible,open field
+v058,not visible,woodland edge
+v059,visible,woodland edge
+v060,not visible,woodland canopy
+v061,not visible,woodland edge
+v062,possible,farmyard
+v063,visible,woodland edge
+v064,possible,open field
+v065,not visible,farmyard
+v066,visible,woodland edge
+v067,possible,woodland edge
+v068,not visible,farmyard
+v069,not visible,woodland edge
+v070,not visible,woodland edge
+v071,not visible,open field
+v072,visible,open field
+v073,not visible,woodland canopy
+v074,visible,open field
+v075,visible,open field
+v076,visible,open field
+v077,visible,woodland edge
+v078,not visible,open field
+v079,possible,open field
+v080,possible,woodland canopy
+v081,visible,wet ground
+v082,visible,open field
+v083,not visible,woodland edge
+v084,possible,open field
+v085,not visible,woodland canopy
+v086,possible,woodland canopy
+v087,not visible,woodland canopy
+v088,possible,open field
+v089,visible,open field
+v090,not visible,woodland canopy
+v091,visible,open field
+v092,visible,open field
+v093,possible,farmyard
+v094,not visible,open field
+v095,visible,open field
+v096,possible,woodland edge
+v097,possible,woodland canopy
+v098,not visible,open field
+v099,not visible,woodland edge
+v100,not visible,open field
+v101,possible,open field
+v102,not visible,open field
+v103,possible,woodland canopy
+v104,possible,open field
+v105,not visible,woodland edge
+v106,visible,open field
+v107,not visible,woodland edge
+v108,possible,woodland edge
+v109,not visible,woodland canopy
+v110,possible,wet ground
+v111,possible,open field
+v112,visible,open field
+v113,possible,open field
+v114,visible,woodland edge
+v115,possible,woodland canopy
+v116,possible,woodland canopy
+v117,possible,open field
+v118,visible,open field
+v119,possible,farmyard
+v120,visible,open water
+v121,possible,woodland canopy
+v122,visible,woodland edge
+v123,not visible,woodland canopy
+v124,visible,open field
+v125,possible,open field
+v126,visible,open field
+v127,possible,farmyard
+v128,possible,open field
+v129,visible,woodland edge
+v130,not visible,woodland canopy
+v131,possible,woodland canopy
+v132,possible,woodland canopy
+v133,visible,woodland edge
+v134,not visible,open field
+v135,possible,woodland canopy
+v136,possible,farmyard
+v137,possible,woodland edge
+v138,possible,woodland edge
+v139,not visible,woodland edge
+v140,not visible,woodland canopy
+v141,visible,open field
+v142,possible,farmyard
+v143,visible,open field
+v144,visible,woodland edge
+v145,visible,open field
+v146,not visible,open field
+v147,not visible,open field
+v148,not visible,woodland canopy
+v149,not visible,woodland edge
+v150,not visible,farmyard
+v151,possible,woodland canopy
+v152,not visible,open field
+v153,not visible,open field
+v154,possible,open field
+v155,possible,open field
+v156,not visible,open field
+v157,visible,open field
+v158,possible,open field
+v159,not visible,open field
+v160,visible,open field
+v161,visible,woodland edge
+v162,possible,woodland edge
+v163,possible,woodland edge
+v164,not visible,open field
+v165,not visible,open field
+v166,possible,farmyard
+v167,not visible,open field
+v168,not visible,open field
+v169,possible,farmyard
+v170,possible,open field
+v171,not visible,open field
+v172,possible,open field
+v173,visible,open field
+v174,not visible,woodland canopy
+v175,visible,open field
+v176,visible,open field
+v177,not visible,open field
+v178,possible,woodland canopy
+v179,visible,farmyard
+v180,visible,open field
+v181,visible,open field
+v182,visible,open field
+v183,possible,woodland edge
+v184,not visible,open field
+v185,visible,open field
+v186,possible,woodland edge
+v187,visible,open field
+v188,possible,woodland edge
+v189,possible,farmyard
+v190,possible,open field
+v191,visible,open field
+v192,visible,open field
+v193,visible,woodland canopy
+v194,possible,open field
+v195,visible,open field
+v196,possible,farmyard
+v197,possible,woodland edge
+v198,visible,open field
+v199,visible,open field
+v200,possible,wet ground
+v201,visible,open field
+v202,possible,open field
+v203,not visible,woodland canopy
+v204,not visible,farmyard
+v205,possible,open field
+v206,possible,open field
+v207,not visible,woodland edge
+v208,visible,open field
+v209,possible,wet ground
+v210,visible,wet ground
+v211,possible,wet ground
+v212,visible,wet ground
+v213,visible,open field
+v214,possible,open field
+v215,possible,open field
+v216,possible,open field
+v217,visible,open field
+v218,possible,open field
+v219,possible,woodland edge
+v220,not visible,woodland canopy
+v221,possible,woodland canopy
+v222,visible,wet ground
+v223,visible,open field
+v224,possible,woodland edge
+v225,visible,open field
+v226,possible,woodland edge
+v227,possible,woodland edge
+v228,visible,open field
+v229,not visible,open field
+v230,visible,open field
+v231,visible,open field
+v232,not visible,open field
+v233,not visible,farmyard
+v234,possible,woodland canopy
+v235,visible,open field
+v236,visible,open field
+v237,not visible,farmyard
+v238,possible,open field
+v239,possible,woodland canopy
+v240,possible,open field
+v241,not visible,woodland edge
+v242,possible,woodland edge
+v243,possible,farmyard
+v244,possible,woodland canopy
+v245,visible,open field
+v246,possible,open field
+v247,not visible,woodland edge
+v248,not visible,woodland edge
+v249,possible,farmyard
+v250,possible,open field
