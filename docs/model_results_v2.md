@@ -17,6 +17,24 @@ Every development sheet was predicted by the fold model that had not trained on 
 
 Precision, recall and F1 are pooled over the 23 sheets. B was not selected. Its macro F1 is 0.009 lower than A's; the rule requires it to be at least 0.02 higher. B has the higher F1 on 9 of the 23 sheets; the rule requires at least 13. Its drop in recall on vanished points, 0.017, is within the limit of 0.02. Variant A at threshold 0.15 was retrained on all 23 development sheets and became model 2.
 
+## Spread between training seeds
+
+Protocol 2 trained each variant with one seed, 20261211. To see how much macro F1 moves when only the seed changes, variant A's four folds were trained with two more seeds on the same Mac Studio on 2026-12-22. The test sheets were not used. The seeds and the rule below were committed in `config/seed_spread.yaml` before the runs. Comparison: `pipeline/19_seed_spread.py`.
+
+| Seed | Threshold | Macro F1 | Precision | Recall | F1 | Recall, vanished | Recall, surviving |
+|---|---|---|---|---|---|---|---|
+| 20261211 | 0.15 | 0.3627 | 0.447 | 0.485 | 0.465 | 0.492 | 0.461 |
+| 20261212 | 0.15 | 0.3571 | 0.429 | 0.499 | 0.462 | 0.499 | 0.500 |
+| 20261213 | 0.15 | 0.3655 | 0.447 | 0.486 | 0.466 | 0.489 | 0.472 |
+
+Every seed reached its highest macro F1 at threshold 0.15. The mean macro F1 is 0.362 and the standard deviation 0.004. The largest difference between two seeds is 0.008. Runs on MPS also vary slightly with the same seed; the spread includes that. Three seeds give only a rough scale for the seed's effect.
+
+F1 on a single sheet moves more. The gap between a sheet's highest and lowest F1 over the three seeds has a median of 0.027. The largest gap is 0.082, on 3D4d. The spread was not measured on the four test sheets, where model 2 and model 1 differ by 0.008 in macro F1.
+
+Protocol 2's selection rule was also applied to every ordered pair of seeds, as if they were variants A and B. It never selects one seed over another. The difference of 0.009 between variants A and B is about as large as the largest difference between two of A's seeds. A difference of that size does not show that the relief band makes the model worse. The band gave no gain either, so the selection stands.
+
+In the next protocol, each model is cross-validated with these three seeds. A new model is selected only if its mean macro F1 exceeds the current model's by more than a margin. The margin is the larger of protocol 2's 0.02 and the largest difference between two of A's seeds. With these results, it is 0.02.
+
 ## Test, run once
 
 Model 2, model 1 and the baseline ran once on the four test sheets, with the same matching: a report point counts as found when a detection lies within 25 m of it, one detection per point. The test sheets use the frozen offset of (+15, -44) m. A 1940s point counts as surviving when the report has a 2000s point within 50 m of it.

@@ -132,7 +132,7 @@ uv run python pipeline/09_cross_validate.py --config config/model_v2.yaml --seed
 uv run python pipeline/19_seed_spread.py --config config/seed_spread.yaml
 ```
 
-Each seed's output goes to `out/model2/seeds/<seed>/`. Step 19 compares the three seeds and writes `out/model2/seed_spread.json`. It also computes the margin in macro F1 by which a new model must beat the current one in the next protocol. The rule for that margin is in the configuration and was written before the runs.
+Each seed's output goes to `out/model2/seeds/<seed>/`. Step 19 compares the three seeds and writes `out/model2/seed_spread.json`. It also computes the margin in macro F1 by which a new model must beat the current one in the next protocol. The rule for that margin is in the configuration and was written before the runs. The three seeds' macro F1 runs from 0.357 to 0.366. The margin is therefore 0.02. Reported in [docs/model_results_v2.md](docs/model_results_v2.md).
 
 The visibility check of the missed points follows [its own protocol](docs/visibility_protocol.md):
 
