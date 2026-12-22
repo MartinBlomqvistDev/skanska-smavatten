@@ -1,0 +1,11 @@
+batch,attempt,folder,agent,started,model,effort,valid,files_read,tool_calls,relayed,reason
+01,1,b01_1,agent-a63084c4ccfa41672,2026-12-22T08:12:06.321Z,claude-opus-5-5,high,1,25,27,0,
+02,1,b02_1,agent-a14b77deff2d1bffa,2026-12-22T08:12:06.321Z,claude-opus-5-5,high,1,25,27,0,
+03,1,b03_1,agent-ad59456f6945c4858,2026-12-22T08:12:06.322Z,claude-opus-5-5,high,1,25,27,0,
+04,1,b04_1,agent-ac6af6d5ba9649577,2026-12-22T08:12:06.322Z,claude-opus-5-5,high,1,25,27,0,
+05,1,b05_1,agent-a2bc40a8afed3de42,2026-12-22T08:12:06.323Z,claude-opus-5-5,high,1,25,27,0,
+06,1,b06_1,agent-a94c38233ce2949f5,2026-12-22T08:12:06.323Z,claude-opus-5-5,high,1,25,27,0,
+07,1,b07_1,agent-a11b16610bf05b398,2026-12-22T08:12:06.323Z,claude-opus-5-5,high,1,25,27,0,
+08,1,b08_1,agent-a6a1419f35f69de6d,2026-12-22T08:12:06.324Z,claude-opus-5-5,high,1,25,27,0,
+09,1,b09_1,agent-ae37f6f8ed3ae935b,2026-12-22T08:12:06.324Z,claude-opus-5-5,high,1,25,27,0,
+10,1,b10_1,agent-a664e8b60fd1dbe34,2026-12-22T08:12:06.324Z,claude-opus-5-5,high,1,25,27,0,
