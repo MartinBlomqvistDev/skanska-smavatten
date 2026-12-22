@@ -13,6 +13,7 @@ print_offset_m:               # east, north; printed report points to today's wa
   "1940": [17.3, -47.5]
   "1980": [10.9, -30.1]
   "2000": [10.5, -31.7]
+blank_area_m2: 10000          # connected grey level 0 from this size is missing photograph; added after reading, before any prediction
 offset_measurement:           # on the 23 development sheets
   max_water_area_m2: 50000
   pair_radius_m: 50
@@ -24,6 +25,7 @@ survival_radius_m: 50
 score_radius_m: 25            # a 1940s point's score is the highest heatmap value within this distance
 forest_classes: config/visibility.yaml   # question 2 compares points on the same sheet and in the same class
 size_split_m2: 1000           # today's water surface below this area, or larger
+waters_below_size_split: {"1940": [2180, 2529], "1980": [826, 1143], "2000": [933, 1402]}   # of all; the report's table 5
 
 baseline: config/baseline.yaml   # on photographs scaled to the mean and standard deviation of the sheet's 1940s photograph
 

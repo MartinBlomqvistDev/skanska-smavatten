@@ -30,6 +30,8 @@ Each orthophoto is resampled from RT90 to the grid of the sheet's 1940s photogra
 
 The code treats grey value 0 as missing photograph. Black water could have that value in the later files. The covered area is therefore taken from each file's extent and its own mark for missing data, and covered pixels with value 0 are set to 1. Report points outside the covered area are left out. The share of each sheet that is covered is reported.
 
+**Added 2026-12-22, after the photographs had been read and before any prediction.** In the 2000s photographs of 1D8h and 3E0b, strips of the margin have grey level 0 without being marked as missing. They lie outside the sheets, where the neighbouring photographs end. The model would read them as black ground. A connected area of grey level 0 of at least 1 ha is therefore treated as missing photograph. No sheet has such an area inside it. Only the size and position of the areas with value 0 were examined.
+
 ## Model
 
 Model 2 is variant A of [protocol 2](model_protocol_v2.md) at threshold 0.15. Detections are peaks at least 15 m apart. Nothing is trained or tuned on the later photographs.
