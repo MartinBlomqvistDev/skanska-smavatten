@@ -1,0 +1,31 @@
+# Model 3 configuration (docs/model_protocol_v3.md). Data, rules and readings are fixed before training.
+base_config: config/model_v2.yaml        # sheets, folds, network, training settings, threshold candidates, match radius
+later_photos_config: config/later_photos.yaml   # later photographs, offsets, checks, AUC settings
+
+seeds: [20261211, 20261212, 20261213]
+models:
+  A: {periods: ["1940"]}                 # model 2's recipe, already cross-validated with the three seeds
+  C: {periods: ["1940", "1980", "2000"]} # every report point has the same chance, whatever its period
+
+threshold_periods: ["1940", "2000"]      # the candidate with the highest mean macro F1 over these; ties go to the lower
+
+select_c_if:                             # both must hold, as means over the seeds
+  min_macro_f1_2000_above: 0.2805        # A's 0.2601 plus the margin 0.0204
+  min_macro_f1_1940: 0.3418              # A's 0.3618 minus 0.02
+
+follows_change_if:                       # all must hold for a selected C, as means over the seeds
+  auc_2000_above: 0.5                    # lower end of the interval
+  auc_2000_minus_1940_above: 0.0         # lower end of the interval
+  recall_ratio_2000_to_1940: [0.8, 1.25]
+
+skane_test:
+  sheets: [1D8h, 1D9g, 2C0h, 2C1e]       # scored before with A's first seed, not an independent test
+  secondary: [2D9h, 3D4g, 3D6i]
+
+halland_test:                            # run once, only if C is selected
+  counts: config/halland_counts.csv      # Länsstyrelsen Halland 2000:17, figure 3
+  photographs: {first_year: 1995, last_year: 1996, pixel_m: 1.0, sheets: 73, resampling: bilinear}
+  partly_outside_county: [4C1e, 4C2e]    # the result without them is reported beside
+  land_area_correlation: 0.31            # Spearman, land area inside Halland against the 1996 count
+
+bootstrap: {samples: 10000, seed: 20261223, interval: 0.95}   # whole sheets are drawn
