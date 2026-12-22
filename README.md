@@ -26,7 +26,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 | First model | Done. Finds 22 to 24 % of the report's points on its three test sheets, against 3 to 4 % for the baseline. Reported in [docs/model_results.md](docs/model_results.md) |
 | Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
 | Missed points | Done. Checks whether the points the model misses can be seen in the 1940s photographs, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)). Claude Opus 5.5 rated 38 of 150 missed points as visible. In today's woodland it was 6 of 50, so a third model needs another source there. On 40 crops, the author and Claude agreed on visible or not for 26. Reported in [docs/visibility_results.md](docs/visibility_results.md) |
-| Later photographs | Protocol written: run the second model unchanged on Lantmäteriet's orthophotos from 1998 to 2002 (all 30 sheets) and 1985 (17 sheets), against the report's later counts ([docs/later_photos_protocol.md](docs/later_photos_protocol.md)) |
+| Later photographs | Done. The second model ran unchanged on Lantmäteriet's orthophotos from 1998 to 2002 (all 30 sheets) and 1985 (17 sheets), under a protocol written before any of them was read ([docs/later_photos_protocol.md](docs/later_photos_protocol.md)). In the photographs from 1998 to 2002 it finds 317 of the report's 1,400 small waters (23 %). In the 1940s photographs of the same sheets it finds 49 %. The heatmap values tend to be higher at the 1940s waters that remain than at those that are gone (AUC 0.79). Reported in [docs/later_photos_results.md](docs/later_photos_results.md) |
 
 ## Reference data
 
@@ -165,7 +165,7 @@ uv run python pipeline/21_later_test.py --config config/later_photos.yaml
 ```
 
 - Step 20 reads Lantmäteriet's orthophotos from 1998 to 2002 and from 1985 over each sheet, resamples them to the grid of the 1940s photograph and checks them. The files in `data/later_photos/` take about 5 GB. It needs access to Ortofoto Nedladdning on the Geotorget login. If the connection breaks, run the step again: sheets already read are kept.
-- Step 21 runs the test once: model 2 and the baseline on the later photographs, compared with the report's later counts and with model 2's results in the 1940s photographs. It reads Topografi 10's land cover layer and the outputs of steps 05, 06 and 13. The results go to `out/later/results.json`; once that file exists, the step does nothing.
+- Step 21 runs the test once: model 2 and the baseline on the later photographs, compared with the report's later counts and with model 2's results in the 1940s photographs. It reads Topografi 10's land cover layer and the outputs of steps 05, 06 and 13. The results go to `out/later/results.json`; once that file exists, the step does nothing. A copy is committed in [docs/later_photos/](docs/later_photos/). The result is in [docs/later_photos_results.md](docs/later_photos_results.md).
 
 | Path | Contents |
 |---|---|
@@ -189,9 +189,9 @@ uv run python pipeline/21_later_test.py --config config/later_photos.yaml
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
 | `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, and the report's table A.3 |
-| `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/` and the figures in `docs/img/` |
+| `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/`, the estimates of the test on later photographs in `docs/later_photos/` and the figures in `docs/img/` |
 
-Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` and the ratings in `docs/visibility/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
+Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/`, the ratings in `docs/visibility/` and the estimates in `docs/later_photos/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
 
 ## Sources
 
