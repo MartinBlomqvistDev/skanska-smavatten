@@ -157,6 +157,16 @@ uv run python pipeline/18_woodland_survival.py --config config/visibility.yaml
 
 The step compares the report's own points on the development sheets and writes `out/survival/woodland_survival.json`. The table is in [docs/model_results_v2.md](docs/model_results_v2.md#survival-by-todays-forest).
 
+The test on later photographs follows [its own protocol](docs/later_photos_protocol.md):
+
+```sh
+uv run python pipeline/20_later_photos.py --config config/later_photos.yaml
+uv run python pipeline/21_later_test.py --config config/later_photos.yaml
+```
+
+- Step 20 reads Lantmäteriet's orthophotos from 1998 to 2002 and from 1985 over each sheet, resamples them to the grid of the 1940s photograph and checks them. The files in `data/later_photos/` take about 5 GB. It needs access to Ortofoto Nedladdning on the Geotorget login. If the connection breaks, run the step again: sheets already read are kept.
+- Step 21 runs the test once: model 2 and the baseline on the later photographs, compared with the report's later counts and with model 2's results in the 1940s photographs. It reads Topografi 10's land cover layer and the outputs of steps 05, 06 and 13. The results go to `out/later/results.json`; once that file exists, the step does nothing.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -173,10 +183,12 @@ The step compares the report's own points on the development sheets and writes `
 | `src/skanska_smavatten/crop.py` | The fixed rule that picks the window in the figure at the top |
 | `src/skanska_smavatten/landcover.py` | Forest and water today, and buildings, from Topografi 10 |
 | `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
+| `src/skanska_smavatten/later_photos.py` | The later orthophotos: item choice, reading, resampling and checks |
+| `src/skanska_smavatten/later_scoring.py` | Measures, expected values and reading rules of the test on later photographs |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
-| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, and the report's table A.3 |
+| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, and the report's table A.3 |
 | `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/` and the figures in `docs/img/` |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/` and the ratings in `docs/visibility/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
@@ -188,6 +200,7 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 - Andersson J., von Barth P., Månsson J. and Broström A. (2005). *Skånska småvatten nu och då: förändringsinventering med hjälp av flygbilder från 1940-, 1980- och 2000-talet.* Länsstyrelsen i Skåne län. ISBN 91-85363-80-4. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf
 - Markhöjdmodell Nedladdning, terrain model on a 1 m grid. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/markhojdmodell-nedladdning-api
 - Ortofoto Nedladdning, orthophoto of April 2026 at 0.16 m (item o61475_3875_25_mr26), read 2026-12-19 and resampled to 0.5 m. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
+- Ortofoto Nedladdning, historical orthophotos in black and white from 1985 (0.5 m) and from 1998 to 2002 (1 m), read 2026-12-22 for the test on later photographs. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
 
 ## License
 
