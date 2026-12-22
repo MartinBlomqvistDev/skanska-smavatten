@@ -27,6 +27,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 | Second model | Done. Macro F1 0.449 on four new test sheets, against 0.441 for the first model and 0.108 for the baseline. Cross-validated on 23 sheets under a protocol written before training ([docs/model_protocol_v2.md](docs/model_protocol_v2.md)). A local relief band from Lantmäteriet's terrain model was tried and not selected. Reported in [docs/model_results_v2.md](docs/model_results_v2.md) |
 | Missed points | Done. Checks whether the points the model misses can be seen in the 1940s photographs, under a protocol written before any rating ([docs/visibility_protocol.md](docs/visibility_protocol.md)). Claude Opus 5.5 rated 38 of 150 missed points as visible. In today's woodland it was 6 of 50, so a third model needs another source there. On 40 crops, the author and Claude agreed on visible or not for 26. Reported in [docs/visibility_results.md](docs/visibility_results.md) |
 | Later photographs | Done. The second model ran unchanged on Lantmäteriet's orthophotos from 1998 to 2002 (all 30 sheets) and 1985 (17 sheets), under a protocol written before any of them was read ([docs/later_photos_protocol.md](docs/later_photos_protocol.md)). In the photographs from 1998 to 2002 it finds 317 of the report's 1,400 small waters (23 %). In the 1940s photographs of the same sheets it finds 49 %. The heatmap values tend to be higher at the 1940s waters that remain than at those that are gone (AUC 0.79). Reported in [docs/later_photos_results.md](docs/later_photos_results.md) |
+| Third model | Protocol written, no model trained ([docs/model_protocol_v3.md](docs/model_protocol_v3.md)). The same network is trained on photographs from the 1940s, 1985 and 1998 to 2002. It is compared with the second model by cross-validation. If it is selected, it is also tested on 73 map sheets in Halland, where Länsstyrelsen counted marl pits in photographs from 1996 |
 
 ## Reference data
 
@@ -188,7 +189,7 @@ uv run python pipeline/21_later_test.py --config config/later_photos.yaml
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
-| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, and the report's table A.3 |
+| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, the settings of the third model, the report's table A.3 and the county's counts in Halland |
 | `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/`, the estimates of the test on later photographs in `docs/later_photos/` and the figures in `docs/img/` |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/`, the ratings in `docs/visibility/` and the estimates in `docs/later_photos/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
@@ -201,6 +202,7 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 - Markhöjdmodell Nedladdning, terrain model on a 1 m grid. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/markhojdmodell-nedladdning-api
 - Ortofoto Nedladdning, orthophoto of April 2026 at 0.16 m (item o61475_3875_25_mr26), read 2026-12-19 and resampled to 0.5 m. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
 - Ortofoto Nedladdning, historical orthophotos in black and white from 1985 (0.5 m) and from 1998 to 2002 (1 m), read 2026-12-22 for the test on later photographs. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
+- Länsstyrelsen i Hallands län (2000). *Miljöövervakning i Hallands län 1999.* Report 2000:17, pages 9 to 12: counts of marl pits on 73 map sheets in 1978 and 1996, for the third model's protocol. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e495b7/1732529220087/2000:17%20-%20Milj%C3%B6%C3%B6vervakning%20i%20Hallands%20l%C3%A4n%201999.pdf
 
 ## License
 
