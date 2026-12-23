@@ -26,9 +26,19 @@ from rasterio.windows import Window
 from scipy.ndimage import label
 from scipy.spatial import cKDTree
 
-from skanska_smavatten.geo import RT90, SHEET_SIZE_M, SWEREF99TM, sheet_bounds_rt90
-from skanska_smavatten.relief import MIN_WEIGHT, grid_bounds, item_bbox, item_crs, source_mask
-from skanska_smavatten.sheets import SheetData, sheet_mask, world_to_pixels
+from skanska_smavatten.geo import RT90, SHEET_SIZE_M, SWEREF99TM, sheet_bbox_sweref, sheet_bounds_rt90
+from skanska_smavatten.orthophoto import STAC_URL
+from skanska_smavatten.relief import (
+    MIN_WEIGHT,
+    gdal_options,
+    grid_bounds,
+    item_bbox,
+    item_crs,
+    read_credentials,
+    search_features,
+    source_mask,
+)
+from skanska_smavatten.sheets import MARGIN_M, SheetData, sheet_mask, world_to_pixels
 
 COLLECTIONS = "orto-historiska-1980-1989,orto-historiska-1990-1999,orto-historiska-2000-2004"
 SPECTRAL_TYPE = "pan"
@@ -58,7 +68,9 @@ def flight_year(item: dict) -> int:
     return int(item["properties"]["flygar"])
 
 
-def photo_items(features: list[dict], sheet: str, first_year: int, last_year: int) -> list[dict]:
+def photo_items(
+    features: list[dict], sheet: str, first_year: int, last_year: int, own_year: int | None = None
+) -> list[dict]:
     """The orthophotos to read for one sheet: its own file, then one per neighbouring sheet.
 
     Only black-and-white files (spektraltyp pan) flown in the given years count. The sheet must
@@ -70,6 +82,7 @@ def photo_items(features: list[dict], sheet: str, first_year: int, last_year: in
         sheet: Economic map sheet code.
         first_year: First flight year to use.
         last_year: Last flight year to use.
+        own_year: Flight year of the sheet's own file, or None for the only one in the given years.
 
     Returns:
         The items, the sheet's own first and the neighbours sorted by id.
@@ -88,9 +101,10 @@ def photo_items(features: list[dict], sheet: str, first_year: int, last_year: in
         west, south, *_ = (round(v) for v in item_bbox(item))
         by_corner.setdefault((west, south), {})[item["id"]] = item
     west, south, _, _ = sheet_bounds_rt90(sheet)
-    own = list(by_corner.get((west, south), {}).values())
+    own = [i for i in by_corner.get((west, south), {}).values() if own_year in (None, flight_year(i))]
     if len(own) != 1:
-        raise ValueError(f"{sheet} has {len(own)} orthophotos from {first_year} to {last_year}, not one")
+        years = f"{first_year} to {last_year}" if own_year is None else str(own_year)
+        raise ValueError(f"{sheet} has {len(own)} orthophotos from {years}, not one")
     year = flight_year(own[0])
     neighbours = []
     for dx in (-SHEET_SIZE_M, 0, SHEET_SIZE_M):
@@ -213,6 +227,46 @@ def load_window_file(path: Path) -> tuple[SourceWindow, dict[str, str]]:
         tags = dict(src.tags())
         window = SourceWindow(src.read(1), src.read(2) > 0, src.transform, tuple(tags["items"].split(",")))
     return window, tags
+
+
+def sheet_window(
+    path: Path, sheet: str, shape: tuple[int, int], transform: Affine, photo: dict, env_file: Path
+) -> tuple[SourceWindow, dict[str, str]]:
+    """The orthophotos over one sheet's grid, from disk or read from Lantmäteriet and written there first.
+
+    Args:
+        path: Where the window is kept.
+        sheet: Economic map sheet code.
+        shape: (rows, cols) of the grid the window has to cover.
+        transform: Pixel to SWEREF 99 TM affine transform of that grid.
+        photo: first_year, last_year and pixel_m of the files to use, and own_year where the sheet has several.
+        env_file: File with the login.
+
+    Returns:
+        The window and its text tags.
+    """
+    if not path.exists():
+        features = search_features(grid_bounds(shape, transform), STAC_URL, COLLECTIONS)
+        items = photo_items(features, sheet, photo["first_year"], photo["last_year"], photo.get("own_year"))
+        hrefs = {item["id"]: item["assets"]["data"]["href"] for item in items}
+        with rasterio.Env(**gdal_options(*read_credentials(env_file))):
+            window = read_window(hrefs, sheet, rt90_window(shape, transform), photo["pixel_m"])
+        years = {item["id"]: str(flight_year(item)) for item in items}
+        save_window(path, window, {"years": ",".join(years[i] for i in window.items)})
+    return load_window_file(path)
+
+
+def metre_grid(sheet: str) -> tuple[tuple[int, int], Affine]:
+    """A 1 m SWEREF 99 TM grid on whole metres over a sheet and MARGIN_M around it.
+
+    For a sheet without a 1940s photograph, whose grid the later photographs otherwise take.
+
+    Returns:
+        (rows, cols) and the pixel to world affine transform.
+    """
+    west, south, east, north = sheet_bbox_sweref(sheet, MARGIN_M)
+    west, south, east, north = np.floor(west), np.floor(south), np.ceil(east), np.ceil(north)
+    return (int(north - south), int(east - west)), Affine(1, 0, west, 0, -1, north)
 
 
 def without_blank_areas(window: SourceWindow, min_area_m2: float) -> SourceWindow:

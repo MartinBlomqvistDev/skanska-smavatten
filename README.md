@@ -176,6 +176,14 @@ uv run python pipeline/22_train_periods.py --fold 1 --seed 20261211
 
 Step 22 needs the photographs from steps 05 and 20. All photographs of a held-out sheet are held out together. Each run goes to `out/model3/C/<seed>/fold<k>/` with the heatmaps of its held-out photographs, one folder per period.
 
+The test in Halland needs Lantmäteriet's orthophotos over the 73 sheets that the county counted:
+
+```sh
+uv run python pipeline/23_halland_photos.py --config config/model_v3.yaml
+```
+
+Step 23 reads about 1.7 GB with the same Geotorget login as step 20 and writes about 5.5 GB to `data/halland/`. It resamples each photograph to a 1 m grid and logs the share of the sheet it covers.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -211,6 +219,7 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 - Markhöjdmodell Nedladdning, terrain model on a 1 m grid. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/markhojdmodell-nedladdning-api
 - Ortofoto Nedladdning, orthophoto of April 2026 at 0.16 m (item o61475_3875_25_mr26), read 2026-12-19 and resampled to 0.5 m. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
 - Ortofoto Nedladdning, historical orthophotos in black and white from 1985 (0.5 m) and from 1998 to 2002 (1 m), read 2026-12-22 for the test on later photographs. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
+- Ortofoto Nedladdning, historical orthophotos in black and white from 1995 and 1996 (1 m) over Halland, read 2026-12-23 for the third model's test. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
 - Länsstyrelsen i Hallands län (2000). *Miljöövervakning i Hallands län 1999.* Report 2000:17, pages 9 to 12: counts of marl pits on 73 map sheets in 1978 and 1996, for the third model's protocol. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e495b7/1732529220087/2000:17%20-%20Milj%C3%B6%C3%B6vervakning%20i%20Hallands%20l%C3%A4n%201999.pdf
 
 ## License
