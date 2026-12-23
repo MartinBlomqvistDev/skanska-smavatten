@@ -29,30 +29,20 @@ import json
 from pathlib import Path
 
 import numpy as np
-import rasterio
 import yaml
 
 from skanska_smavatten.geo import sheet_bbox_sweref
 from skanska_smavatten.landcover import water_polygons
 from skanska_smavatten.later_photos import (
-    COLLECTIONS,
-    SourceWindow,
-    flight_year,
     later_sheet,
-    load_window_file,
     onto_grid,
     photo_faults,
-    photo_items,
     print_offset,
-    read_window,
-    rt90_window,
-    save_window,
+    sheet_window,
     without_blank_areas,
 )
-from skanska_smavatten.orthophoto import STAC_URL
 from skanska_smavatten.reference import load_points
-from skanska_smavatten.relief import gdal_options, grid_bounds, read_credentials, search_features
-from skanska_smavatten.sheets import SheetData, load_sheet, save_sheet, split_sheets
+from skanska_smavatten.sheets import load_sheet, save_sheet, split_sheets
 
 WATER_MARGIN_M = 200  # water around a sheet that its printed points may lie on
 
@@ -83,30 +73,6 @@ def check_offsets(cfg: dict, sheets: list[str], points_csv: Path, water_gpkg: Pa
     return measured
 
 
-def source_window(path: Path, photo_1940: SheetData, photo: dict, env_file: Path) -> tuple[SourceWindow, dict[str, str]]:
-    """The orthophotos over one sheet, from disk or read from Lantmäteriet and written there first.
-
-    Args:
-        path: Where the window is kept.
-        photo_1940: The sheet as prepared from the 1940s photograph.
-        photo: The period's entry under photographs in the configuration.
-        env_file: File with the login.
-
-    Returns:
-        The window and its text tags.
-    """
-    if not path.exists():
-        shape, transform = photo_1940.image.shape, photo_1940.transform
-        features = search_features(grid_bounds(shape, transform), STAC_URL, COLLECTIONS)
-        items = photo_items(features, photo_1940.sheet, photo["first_year"], photo["last_year"])
-        hrefs = {item["id"]: item["assets"]["data"]["href"] for item in items}
-        with rasterio.Env(**gdal_options(*read_credentials(env_file))):
-            window = read_window(hrefs, photo_1940.sheet, rt90_window(shape, transform), photo["pixel_m"])
-        years = {item["id"]: str(flight_year(item)) for item in items}
-        save_window(path, window, {"years": ",".join(years[i] for i in window.items)})
-    return load_window_file(path)
-
-
 def main() -> None:
     """Reads, resamples and checks the later orthophotos of every requested sheet."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -134,7 +100,8 @@ def main() -> None:
             raise SystemExit(f"the configuration gives {photo['sheets']} sheets for the {period}s, not {len(sheets)}")
         for code in args.sheets or sheets:
             photo_1940 = load_sheet(args.prepared / f"{code}.npz")
-            window, tags = source_window(args.out / "source" / period / f"{code}.tif", photo_1940, photo, args.env)
+            path, grid = args.out / "source" / period / f"{code}.tif", (photo_1940.image.shape, photo_1940.transform)
+            window, tags = sheet_window(path, code, *grid, photo, args.env)
             photographed = without_blank_areas(window, cfg["blank_area_m2"])
             grey, _ = onto_grid(photographed, photo_1940.image.shape, photo_1940.transform, photo["resampling"])
             printed = load_points(args.points, code, period, apply_offset=False)

@@ -5,11 +5,12 @@ import pytest
 import rasterio
 from affine import Affine
 
-from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bounds_rt90, transform
+from skanska_smavatten.geo import RT90, SWEREF99TM, sheet_bbox_sweref, sheet_bounds_rt90, transform
 from skanska_smavatten.later_photos import (
     SourceWindow,
     later_sheet,
     load_window_file,
+    metre_grid,
     mutual_pairs,
     onto_grid,
     photo_faults,
@@ -20,7 +21,7 @@ from skanska_smavatten.later_photos import (
     save_window,
     without_blank_areas,
 )
-from skanska_smavatten.sheets import SheetData, sheet_mask
+from skanska_smavatten.sheets import MARGIN_M, SheetData, sheet_mask
 
 SHEET = "2D9h"
 WEST, SOUTH, EAST, NORTH = sheet_bounds_rt90(SHEET)
@@ -46,6 +47,22 @@ def test_photo_items_takes_the_own_file_and_the_nearest_year_of_each_neighbour()
         _item("far", 2, 0, 1999),
     ]
     assert [i["id"] for i in photo_items(features, SHEET, 1998, 2002)] == ["own", "east_1998", "north_1998"]
+
+
+def test_photo_items_takes_the_own_file_of_a_given_year() -> None:
+    features = [_item("own_1995", 0, 0, 1995), _item("own_1996", 0, 0, 1996), _item("east_1995", 1, 0, 1995)]
+    assert [i["id"] for i in photo_items(features, SHEET, 1995, 1996, 1996)] == ["own_1996", "east_1995"]
+    with pytest.raises(ValueError, match="has 0 orthophotos from 1997"):
+        photo_items(features, SHEET, 1995, 1998, 1997)
+
+
+def test_metre_grid_covers_the_sheet_and_its_margin_on_whole_metres() -> None:
+    (rows, cols), grid = metre_grid(SHEET)
+    west, south, east, north = sheet_bbox_sweref(SHEET, MARGIN_M)
+    assert (grid.a, grid.e) == (1, -1) and grid.c == int(grid.c) and grid.f == int(grid.f)
+    assert 0 <= west - grid.c < 1 and 0 <= grid.f - north < 1
+    assert 0 <= grid.c + cols - east < 1 and 0 <= south - (grid.f - rows) < 1
+    assert sheet_mask(SHEET, (rows, cols), grid).sum() == pytest.approx(24.97e6, rel=1e-3)  # 5 x 5 km in RT90
 
 
 def test_photo_items_refuses_a_missing_or_ambiguous_file_and_another_system() -> None:

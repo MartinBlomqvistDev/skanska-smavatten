@@ -25,6 +25,7 @@ skane_test:
 halland_test:                            # run once, only if C is selected
   counts: config/halland_counts.csv      # Länsstyrelsen Halland 2000:17, figure 3
   photographs: {first_year: 1995, last_year: 1996, pixel_m: 1.0, sheets: 73, resampling: bilinear}
+  flight_year: {default: 1996, 6B0g: 1995}   # 5B8i has a file from each year
   partly_outside_county: [4C1e, 4C2e]    # the result without them is reported beside
   land_area_correlation: 0.31            # Spearman, land area inside Halland against the 1996 count
 
