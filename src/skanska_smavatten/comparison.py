@@ -231,6 +231,12 @@ def model_results(model: str, rows: list[dict], cfg: dict, base: dict, draws: np
                 name: group_recall(with_photo, model, chosen, period, [row["forest"][period] == name for row in with_photo])
                 for name in FOREST_CLASSES
             },
+            "per_sheet": {
+                "references": next(iter(per_seed.values()))[1].tolist(),
+                "detections": np.mean([d for d, _, _ in per_seed.values()], axis=0).tolist(),
+                "matched": np.mean([m for _, _, m in per_seed.values()], axis=0).tolist(),
+                "f1": np.mean(list(f1[period].values()), axis=0).tolist(),
+            },
         }
     periods["1940"]["recall_surviving"] = group_recall(rows, model, chosen, "1940", [row["surviving"] for row in rows])
     periods["1940"]["recall_vanished"] = group_recall(rows, model, chosen, "1940", [~row["surviving"] for row in rows])
