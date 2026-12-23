@@ -9,6 +9,7 @@ from skanska_smavatten.comparison import (
     PeriodCounts,
     change_from_training_folds,
     common_threshold,
+    final_model,
     follows_change,
     log_change,
     model_results,
@@ -196,3 +197,35 @@ def test_model_results_pools_and_averages_as_the_protocol_says() -> None:
     # at 0.2: 3 + 1 to 1 + 1, for both seeds
     assert change["total_change_at_neighbouring_thresholds"] == {"1": {"0.2": -0.5}, "2": {"0.2": -0.5}}
     assert change["log_change_per_sheet"]["1"] == pytest.approx([np.log(2.5 / 4.5), 0])
+
+
+def _write_final(root: Path, **changes: object) -> Path:
+    run = {"variant": "A", "fold": "final", "seed": 1, "smoke_test": False, "epochs": 30, "samples_per_epoch": 2048}
+    run |= {"train_sheets": ["1C8h", "2D0f"]} | changes
+    root.mkdir(exist_ok=True)
+    (root / "run.json").write_text(json.dumps(run), encoding="utf-8")
+    return root
+
+
+def test_final_model_accepts_the_runs_of_both_steps(tmp_path: Path) -> None:
+    assert final_model(_write_final(tmp_path / "a"), "A", BASE, 1) == tmp_path / "a" / "model.pt"
+    photographs = {"1940": ["1C8h", "2D0f"], "1980": [], "2000": ["2D0f"]}
+    c = _write_final(tmp_path / "c", model="C", variant=None, train_photographs=photographs)
+    assert final_model(c, "C", BASE, 1) == c / "model.pt"
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"fold": "1"}, "does not follow the configuration"),
+        ({"seed": 2}, "does not follow the configuration"),
+        ({"smoke_test": True}, "does not follow the configuration"),
+        ({"variant": "B"}, "does not follow the configuration"),
+        ({"train_sheets": ["1C8h"]}, "was not trained on the development sheets"),
+        ({"train_sheets": ["1C8h", "2D0f", "1D8h"]}, "was not trained on the development sheets"),
+        ({"train_photographs": {"2000": ["1D8h"]}}, "was not trained on the development sheets"),
+    ],
+)
+def test_final_model_refuses_other_runs(tmp_path: Path, changes: dict, message: str) -> None:
+    with pytest.raises(SystemExit, match=message):
+        final_model(_write_final(tmp_path / "a", **changes), "A", BASE, 1)

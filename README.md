@@ -189,6 +189,14 @@ uv run python pipeline/22_train_periods.py --fold final --seed 20261211
 uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold final --seed 20261212
 ```
 
+Score the final models on the seven test sheets in Skåne:
+
+```sh
+uv run python pipeline/25_test_skane.py --config config/model_v3.yaml
+```
+
+Step 25 runs once and writes `out/model3/test_skane.json`. A's earlier results on these sheets were known when the protocol was written, so they are not an independent test.
+
 The test in Halland needs Lantmäteriet's orthophotos over the 73 sheets that the county counted:
 
 ```sh
