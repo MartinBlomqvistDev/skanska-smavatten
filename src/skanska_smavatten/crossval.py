@@ -346,9 +346,9 @@ class Condition(BaseModel):
 
     Attributes:
         name: What is measured.
-        rule: 'at least' or 'at most', relating value to limit.
+        rule: 'above', 'at least' or 'at most', relating value to limit.
         value: The measured value.
-        limit: The limit from select_b_if in config/model_v2.yaml.
+        limit: The limit from the protocol's configuration.
         holds: Whether the value meets the limit, within TOLERANCE.
     """
 

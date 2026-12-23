@@ -174,7 +174,13 @@ The third model follows [protocol 3](docs/model_protocol_v3.md). Train folds 1 t
 uv run python pipeline/22_train_periods.py --fold 1 --seed 20261211
 ```
 
-Step 22 needs the photographs from steps 05 and 20. All photographs of a held-out sheet are held out together. Each run goes to `out/model3/C/<seed>/fold<k>/` with the heatmaps of its held-out photographs, one folder per period.
+Step 22 needs the photographs from steps 05 and 20. All photographs of a held-out sheet are held out together. Each run goes to `out/model3/C/<seed>/fold<k>/` with the heatmaps of its held-out photographs, one folder per period. When the twelve runs are finished, compare the third model with the second:
+
+```sh
+uv run python pipeline/24_compare_periods.py --config config/model_v3.yaml
+```
+
+Step 24 scores both models on the held-out photographs, applies the protocol's rule for selecting between them and writes `out/model3/comparison.json`. It needs the outputs of steps 06 and 21 for the second model with all three seeds. It stops if the limits in the configuration do not follow from the second model's own results.
 
 The test in Halland needs Lantmäteriet's orthophotos over the 73 sheets that the county counted:
 
@@ -203,6 +209,7 @@ Step 23 reads about 1.7 GB with the same Geotorget login as step 20 and writes a
 | `src/skanska_smavatten/later_photos.py` | The later orthophotos: item choice, reading, resampling and checks |
 | `src/skanska_smavatten/later_scoring.py` | Measures, expected values and reading rules of the test on later photographs |
 | `src/skanska_smavatten/periods.py` | The prepared photographs of each period, and the checks before one is used |
+| `src/skanska_smavatten/comparison.py` | The comparison of the second and third model: common threshold, selection rule and measures of the change over time |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
