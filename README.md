@@ -168,6 +168,14 @@ uv run python pipeline/21_later_test.py --config config/later_photos.yaml
 - Step 20 reads Lantmäteriet's orthophotos from 1998 to 2002 and from 1985 over each sheet, resamples them to the grid of the 1940s photograph and checks them. The files in `data/later_photos/` take about 5 GB. It needs access to Ortofoto Nedladdning on the Geotorget login. If the connection breaks, run the step again: sheets already read are kept.
 - Step 21 runs the test once: model 2 and the baseline on the later photographs, compared with the report's later counts and with model 2's results in the 1940s photographs. It reads Topografi 10's land cover layer and the outputs of steps 05, 06 and 13. The results go to `out/later/results.json`; once that file exists, the step does nothing. A copy is committed in [docs/later_photos/](docs/later_photos/). The result is in [docs/later_photos_results.md](docs/later_photos_results.md).
 
+The third model follows [protocol 3](docs/model_protocol_v3.md). Train folds 1 to 4 with each of the three seeds in `config/model_v3.yaml`:
+
+```sh
+uv run python pipeline/22_train_periods.py --fold 1 --seed 20261211
+```
+
+Step 22 needs the photographs from steps 05 and 20. All photographs of a held-out sheet are held out together. Each run goes to `out/model3/C/<seed>/fold<k>/` with the heatmaps of its held-out photographs, one folder per period.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -186,6 +194,7 @@ uv run python pipeline/21_later_test.py --config config/later_photos.yaml
 | `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
 | `src/skanska_smavatten/later_photos.py` | The later orthophotos: item choice, reading, resampling and checks |
 | `src/skanska_smavatten/later_scoring.py` | Measures, expected values and reading rules of the test on later photographs |
+| `src/skanska_smavatten/periods.py` | The prepared photographs of each period, and the checks before one is used |
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
