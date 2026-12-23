@@ -182,6 +182,13 @@ uv run python pipeline/24_compare_periods.py --config config/model_v3.yaml
 
 Step 24 scores both models on the held-out photographs, applies the protocol's rule for selecting between them and writes `out/model3/comparison.json`. It needs the outputs of steps 06 and 21 for the second model with all three seeds. It stops if the limits in the configuration do not follow from the second model's own results.
 
+If the third model is selected, train it on all 23 development sheets with each of the three seeds, and the second model with the two seeds it lacks:
+
+```sh
+uv run python pipeline/22_train_periods.py --fold final --seed 20261211
+uv run python pipeline/06_train.py --config config/model_v2.yaml --variant A --fold final --seed 20261212
+```
+
 The test in Halland needs Lantmäteriet's orthophotos over the 73 sheets that the county counted:
 
 ```sh

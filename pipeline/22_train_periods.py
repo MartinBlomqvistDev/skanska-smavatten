@@ -1,19 +1,22 @@
 """Trains model C of protocol 3 on photographs from the 1940s, 1985 and 1998 to 2002.
 
-Each call trains one cross-validation fold with one of the protocol's seeds
-(docs/model_protocol_v3.md, config/model_v3.yaml). The network, the training settings and the
-folds are those of protocol 2. All photographs of a held-out sheet are held out, whatever
-their period. Model A, trained on the 1940s photographs alone, comes from pipeline/06_train.py.
+Each call trains one cross-validation fold, or the final model on all 23 development sheets,
+with one of the protocol's seeds (docs/model_protocol_v3.md, config/model_v3.yaml). The network,
+the training settings and the folds are those of protocol 2. All photographs of a held-out sheet
+are held out, whatever their period. Model A, trained on the 1940s photographs alone, comes from
+pipeline/06_train.py.
 
-Output goes to out/model3/C/<seed>/fold<k>/: the network, the loss history, the heatmaps of the
-held-out photographs in heat/<period>/<sheet>.npz, and run.json, which is written last and marks
-the run as finished. A run stopped at --until, or killed, resumes after its last finished epoch
-when started again.
+Output goes to out/model3/C/<seed>/fold<k>/ or out/model3/C/<seed>/final/: the network, the loss
+history, the heatmaps of the held-out photographs in heat/<period>/<sheet>.npz, and run.json,
+which is written last and marks the run as finished. The final model holds no sheet out, so it
+has no heatmaps. A run stopped at --until, or killed, resumes after its last finished epoch when
+started again.
 
 The test sheets are never loaded.
 
 Usage:
     python pipeline/22_train_periods.py --fold 1 --seed 20261211 --until 06:50
+    python pipeline/22_train_periods.py --fold final --seed 20261211 --until 06:50
     python pipeline/22_train_periods.py --fold 1 --seed 20261211 --epochs 1 --samples-per-epoch 64
 """
 
@@ -34,14 +37,14 @@ MODEL = "C"
 
 
 def main() -> int:
-    """Trains one fold and predicts its held-out photographs.
+    """Trains one fold and predicts its held-out photographs, or trains the final model.
 
     Returns:
         0 when the run is finished, 3 when it stopped at --until and can be started again.
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=Path("config/model_v3.yaml"))
-    parser.add_argument("--fold", type=int, choices=[1, 2, 3, 4], required=True, help="fold to hold out")
+    parser.add_argument("--fold", choices=["1", "2", "3", "4", "final"], required=True, help="fold to hold out, or final")
     parser.add_argument("--seed", type=int, required=True, help="one of the seeds in the configuration")
     parser.add_argument("--prepared", type=Path, default=Path("data/prepared"))
     parser.add_argument("--later", type=Path, default=Path("data/later_photos"))
@@ -59,10 +62,12 @@ def main() -> int:
     photographs = Photographs(args.prepared, args.later, later_settings)
     periods = cfg["models"][MODEL]["periods"]
 
+    held_out_fold = None if args.fold == "final" else int(args.fold)
     smoke = args.epochs is not None or args.samples_per_epoch is not None
     epochs = args.epochs or base["epochs"]
     samples = args.samples_per_epoch or base["samples_per_epoch"]
-    out = args.out / ("smoke" if smoke else "") / MODEL / str(args.seed) / f"fold{args.fold}"
+    name = "final" if held_out_fold is None else f"fold{held_out_fold}"
+    out = args.out / ("smoke" if smoke else "") / MODEL / str(args.seed) / name
     if (out / "run.json").exists():
         print(f"{out.as_posix()} is finished; delete run.json to train it again")
         return 0
@@ -70,7 +75,7 @@ def main() -> int:
     until = deadline(args.until) if args.until else None
     started = datetime.now().isoformat(timespec="seconds")
 
-    train_codes, held_codes = fold_sheets(base["split"]["development_folds"], args.fold)
+    train_codes, held_codes = fold_sheets(base["split"]["development_folds"], held_out_fold)
     train = {period: photographs.sheets(period, train_codes) for period in periods}
     held_out = {period: photographs.sheets(period, held_codes) for period in periods}
     sheets = [photographs.load(period, code) for period in periods for code in train[period]]
@@ -85,7 +90,7 @@ def main() -> int:
     run = {
         "model": MODEL,
         "bands": ["photo"],
-        "fold": args.fold,
+        "fold": held_out_fold or "final",
         "train_sheets": train_codes,
         "held_out_sheets": held_codes,
         "train_photographs": train,
