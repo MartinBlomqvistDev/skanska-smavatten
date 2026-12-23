@@ -274,3 +274,34 @@ def model_results(model: str, rows: list[dict], cfg: dict, base: dict, draws: np
         "change_since_1940s": change,
     }
     return result, {period: np.mean(list(values.values()), axis=0) for period, values in f1.items()}
+
+
+def final_model(run_dir: Path, model: str, base: dict, seed: int) -> Path:
+    """The weights of a finished final model, after checking its run.json.
+
+    Args:
+        run_dir: Directory of the run, such as out/model3/C/20261211/final.
+        model: A or C.
+        base: The configuration of protocol 2, with the folds and the training settings.
+        seed: Training seed.
+
+    Raises:
+        SystemExit: If the run is unfinished, does not follow the configuration, or was trained
+            on other sheets than the development sheets.
+    """
+    path = run_dir / "run.json"
+    if not path.exists():
+        raise SystemExit(f"{run_dir.as_posix()} is not finished")
+    run = json.loads(path.read_text(encoding="utf-8"))
+    wanted = {"fold": "final", "seed": seed, "smoke_test": False}
+    wanted |= {name: base[name] for name in ("epochs", "samples_per_epoch")}
+    wrong = [name for name, value in wanted.items() if run.get(name) != value]
+    if wrong or run.get("model", run.get("variant")) != model:
+        raise SystemExit(f"{path.as_posix()} does not follow the configuration: {wrong or 'model'}")
+    development = {code for fold in base["split"]["development_folds"] for code in fold}
+    trained_on = set(run["train_sheets"]).union(*run.get("train_photographs", {}).values())
+    if trained_on != development:
+        raise SystemExit(
+            f"{run_dir.as_posix()} was not trained on the development sheets: {sorted(trained_on ^ development)}"
+        )
+    return run_dir / "model.pt"
