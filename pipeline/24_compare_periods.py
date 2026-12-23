@@ -274,7 +274,7 @@ def main() -> None:
     )
     report = {
         "config": args.config.as_posix(),
-        "sheets": codes,
+        "sheets": {period: photographs.sheets(period, codes) for period in ("1940", "1980", "2000")},
         "models": {"A": a, "C": c},
         "c_minus_a": difference,
         "selection": {"conditions": [x.model_dump() for x in selection], "selected": "C" if selected else "A"},

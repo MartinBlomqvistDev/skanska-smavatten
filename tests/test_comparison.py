@@ -181,6 +181,9 @@ def test_model_results_pools_and_averages_as_the_protocol_says() -> None:
     assert first["macro_f1"] == pytest.approx(0.75) and f1["1940"].tolist() == [0.5, 1]
     assert later["macro_f1_per_seed"] == pytest.approx({"1": 0.75, "2": 0.5}) and f1["2000"].tolist() == [0.25, 1]
     assert (first["references"], middle["references"], later["references"]) == (6, 2, 4) and middle["sheets"] == 1
+    # means over the seeds: 1 + 1 or 0 + 1 detections in the 2000s photograph of the first sheet
+    assert later["per_sheet"]["detections"] == [1.5, 2] and later["per_sheet"]["matched"] == [0.5, 2]
+    assert later["per_sheet"]["references"] == [2, 2] and later["per_sheet"]["f1"] == [0.25, 1]
     assert first["recall"] == pytest.approx(4 / 6) and later["recall"] == pytest.approx((3 / 4 + 2 / 4) / 2)
     assert first["recall_surviving"] == {"points": 2, "recall": 1.0}
     assert first["recall_vanished"] == {"points": 4, "recall": 0.5}
