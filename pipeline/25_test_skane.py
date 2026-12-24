@@ -26,20 +26,13 @@ import numpy as np
 import torch
 import yaml
 
-from skanska_smavatten.comparison import final_model
+from skanska_smavatten.comparison import final_model, final_run_directory
 from skanska_smavatten.crossval import inside_mask
 from skanska_smavatten.model import UNet, find_peaks, match_count, predict_sheet, scores
 from skanska_smavatten.periods import Photographs
 from skanska_smavatten.training import environment, resolve_device
 
 PERIODS = ("1940", "1980", "2000")
-
-
-def run_directory(model: str, seed: int, base: dict, args: argparse.Namespace) -> Path:
-    """Where step 06 or step 22 put a final model."""
-    if model == "C":
-        return args.out / "C" / str(seed) / "final"
-    return (args.model_a if seed == base["seed"] else args.model_a / "seeds" / str(seed)) / "A" / "final"
 
 
 def score_model(
@@ -127,7 +120,10 @@ def main() -> None:
     device = resolve_device(args.device or base["device"])
     groups = {"test": cfg["skane_test"]["sheets"], "former_test": cfg["skane_test"]["secondary"]}
     wanted = [("A", base["seed"])] if args.check_a else [(m, seed) for m in ("A", "C") for seed in cfg["seeds"]]
-    weights = {(m, seed): final_model(run_directory(m, seed, base, args), m, base, seed) for m, seed in wanted}
+    roots = {"A": args.model_a, "C": args.out}
+    weights = {
+        (m, seed): final_model(final_run_directory(roots[m], m, seed, base["seed"]), m, base, seed) for m, seed in wanted
+    }
 
     results: dict = {}
     for (m, seed), path in weights.items():
