@@ -5,3 +5,8 @@ sheets: config/skane_sheets.csv      # every 5 x 5 km sheet with land in Skåne,
 threshold: 0.25                      # on the mean of the six heatmaps
 min_distance_m: 15                   # between two places
 water_today_within_m: 50             # a place counts as having water today if the map shows some this near
+
+# The check against the report's 30 sheets (pipeline/30_check_county_map.py).
+match_radius_m: 25                   # between a place and a 1940s point, one to one
+remains_within_m: 50                 # a 2000s point this near a place means that the water remains
+edge_m: 15                           # places this near a sheet edge are compared with an even spread

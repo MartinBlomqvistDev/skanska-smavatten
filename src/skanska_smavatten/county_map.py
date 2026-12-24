@@ -18,6 +18,7 @@ from scipy.spatial import cKDTree
 from torch import nn
 
 from skanska_smavatten.landcover import gpkg_wkb, water_polygons
+from skanska_smavatten.model import match_pairs
 
 
 class MeanOfModels(nn.Module):
@@ -99,3 +100,46 @@ def near_water(places: np.ndarray, gpkg: Path, distance: float) -> np.ndarray:
         point = shapely.Point(east, north)
         near[i] = any(shapely.dwithin(water, point, distance) for water in water_polygons(gpkg, box))
     return near
+
+
+def confirmed_places(places: np.ndarray, points: np.ndarray, match_m: float) -> np.ndarray:
+    """Which places are matched, one to one, to a point of the report within a distance in metres."""
+    confirmed = np.zeros(len(places), dtype=bool)
+    if len(places) and len(points):
+        confirmed[match_pairs(places, points, match_m)[0]] = True
+    return confirmed
+
+
+def compare_with_report(
+    places: np.ndarray, on_map: np.ndarray, earlier: np.ndarray, later: np.ndarray, match_m: float, remains_m: float
+) -> dict[str, int]:
+    """Counts one sheet's places against the report's points from the 1940s and the 2000s.
+
+    A place is confirmed when it is matched, one to one, to a 1940s point. It remains when the
+    report has a 2000s point near it, whether or not it was matched.
+
+    Args:
+        places: (n, 2) SWEREF 99 TM positions of the map's places.
+        on_map: Which of them have water on today's map.
+        earlier: (k, 2) positions of the report's 1940s points.
+        later: (m, 2) positions of the report's 2000s points.
+        match_m: Largest distance in a match, in metres.
+        remains_m: Largest distance to a 2000s point, in metres.
+
+    Returns:
+        The number of places, 1940s points and confirmed places, and for the places without water
+        on today's map how many remain, are confirmed and gone, or have no point of either period.
+    """
+    confirmed, remains = confirmed_places(places, earlier, match_m), np.zeros(len(places), dtype=bool)
+    if len(places) and len(later):
+        remains = cKDTree(later).query(places)[0] <= remains_m
+    off = ~np.asarray(on_map, dtype=bool)
+    return {
+        "places": len(places),
+        "report_1940s": len(earlier),
+        "confirmed": int(confirmed.sum()),
+        "not_on_todays_map": int(off.sum()),
+        "not_on_todays_map_remains": int((off & remains).sum()),
+        "not_on_todays_map_confirmed_and_gone": int((off & confirmed & ~remains).sum()),
+        "not_on_todays_map_no_point": int((off & ~confirmed & ~remains).sum()),
+    }

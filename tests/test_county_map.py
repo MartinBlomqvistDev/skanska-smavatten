@@ -9,7 +9,15 @@ import torch
 from affine import Affine
 from torch import nn
 
-from skanska_smavatten.county_map import MeanOfModels, classes_at, near_water, positions, read_sheets, without_repeats
+from skanska_smavatten.county_map import (
+    MeanOfModels,
+    classes_at,
+    compare_with_report,
+    near_water,
+    positions,
+    read_sheets,
+    without_repeats,
+)
 from skanska_smavatten.model import UNet, predict_sheet
 from skanska_smavatten.sheets import SheetData
 
@@ -92,3 +100,26 @@ def test_near_water_measures_the_distance_to_the_water(mark_layer: Path) -> None
     places = np.array([[160.0, 95.0], [145.0, 95.0], [195.0, 95.0], [165.0, 65.0]])
     assert near_water(places, mark_layer, 40).tolist() == [True, False, True, True]
     assert near_water(places, mark_layer, 30).tolist() == [True, False, True, False]
+
+
+def test_compare_with_report_separates_gone_remaining_and_unknown() -> None:
+    places = np.array([[0.0, 0.0], [1000.0, 0.0], [2000.0, 0.0], [3000.0, 0.0], [4000.0, 0.0]])
+    earlier = np.array([[10.0, 0.0], [1010.0, 0.0], [4010.0, 0.0], [9000.0, 0.0]])
+    later = np.array([[1040.0, 0.0], [2060.0, 0.0]])
+    on_map = np.array([False, False, False, False, True])
+    counts = compare_with_report(places, on_map, earlier, later, match_m=25, remains_m=50)
+    assert counts == {
+        "places": 5,
+        "report_1940s": 4,
+        "confirmed": 3,
+        "not_on_todays_map": 4,
+        "not_on_todays_map_remains": 1,
+        "not_on_todays_map_confirmed_and_gone": 1,
+        "not_on_todays_map_no_point": 2,
+    }
+
+
+def test_compare_with_report_takes_a_sheet_without_places_or_points() -> None:
+    none = np.zeros((0, 2))
+    assert set(compare_with_report(none, np.zeros(0, dtype=bool), none, none, 25, 50).values()) == {0}
+    assert compare_with_report(np.zeros((1, 2)), np.array([False]), none, none, 25, 50)["not_on_todays_map_no_point"] == 1

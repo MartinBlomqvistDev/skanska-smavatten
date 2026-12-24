@@ -59,7 +59,9 @@ def main() -> None:
     text = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False)
     (args.out / "small_waters_1940s.geojson").write_text(text, encoding="utf-8", newline="\n")
     with (args.out / "small_waters_1940s.csv").open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, ["easting", "northing", "sheet", "score", "land_cover_today", "water_on_todays_map"])
+        writer = csv.DictWriter(
+            fh, ["easting", "northing", "sheet", "score", "land_cover_today", "water_on_todays_map"], lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(table)
     photographed = sum(land[s["sheet"]] * s["photographed_share"] for s in sheets)
