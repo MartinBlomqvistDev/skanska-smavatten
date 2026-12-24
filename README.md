@@ -205,6 +205,16 @@ uv run python pipeline/23_halland_photos.py --config config/model_v3.yaml
 
 Step 23 reads about 1.7 GB with the same Geotorget login as step 20 and writes about 5.5 GB to `data/halland/`. It resamples each photograph to a 1 m grid and logs the share of the sheet it covers.
 
+Search the 1940s photographs of all of Skåne, and put the places together as a map:
+
+```sh
+uv run python pipeline/01_fetch_imagery.py --sheet-list config/skane_sheets.csv
+uv run python pipeline/28_search_county.py --config config/county_map.yaml
+uv run python pipeline/29_county_map.py --config config/county_map.yaml
+```
+
+The photographs are 151 archives, about 12 GB. Step 28 needs the six final models and the held-out heatmaps of the cross-validation. It takes about 12 seconds a sheet on a Mac Studio M1, and there are 536 sheets. Step 29 adds today's land cover from Topografi 10 and writes the map to `out/county_map/`.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -220,6 +230,7 @@ Step 23 reads about 1.7 GB with the same Geotorget login as step 20 and writes a
 | `src/skanska_smavatten/heldout.py` | Scoring of the protocol 2 test sheets: each method per sheet beside table A.3, with macro F1 and pooled figures |
 | `src/skanska_smavatten/crop.py` | The fixed rule that picks the window in the figure at the top |
 | `src/skanska_smavatten/landcover.py` | Forest and water today, and buildings, from Topografi 10 |
+| `src/skanska_smavatten/county_map.py` | The mean of the six final models, places in SWEREF 99 TM and today's land cover at each place |
 | `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
 | `src/skanska_smavatten/later_photos.py` | The later orthophotos: item choice, reading, resampling and checks |
 | `src/skanska_smavatten/later_scoring.py` | Measures, expected values and reading rules of the test on later photographs |
@@ -228,7 +239,7 @@ Step 23 reads about 1.7 GB with the same Geotorget login as step 20 and writes a
 | `src/skanska_smavatten/relief.py` | Lantmäteriet's terrain model read over each sheet, and the local relief band |
 | `src/skanska_smavatten/visibility.py` | Sample, crops, reading and agreement measures of the visibility check |
 | `src/skanska_smavatten/rating.py` | Rating batches and prompts, and the transcript checks of the visibility check |
-| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, the settings of the third model, the report's table A.3 and the county's counts in Halland |
+| `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, the settings of the third model, the settings and sheets of the map of Skåne, the report's table A.3 and the county's counts in Halland |
 | `docs/` | Protocols (each written before its run), results, the ratings of the visibility check in `docs/visibility/`, the estimates of the test on later photographs in `docs/later_photos/` and the figures in `docs/img/` |
 
 Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). Only the figures in `docs/img/`, the ratings in `docs/visibility/` and the estimates in `docs/later_photos/` are committed. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.

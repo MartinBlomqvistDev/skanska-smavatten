@@ -4,3 +4,4 @@ model_config: config/model_v3.yaml   # the final models A and C, three seeds eac
 sheets: config/skane_sheets.csv      # every 5 x 5 km sheet with land in Skåne, from Topografi 10
 threshold: 0.25                      # on the mean of the six heatmaps
 min_distance_m: 15                   # between two places
+water_today_within_m: 50             # a place counts as having water today if the map shows some this near
