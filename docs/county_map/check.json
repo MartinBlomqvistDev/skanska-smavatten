@@ -1,0 +1,389 @@
+{
+  "groups": {
+    "test": [
+      "1D8h",
+      "1D9g",
+      "2C0h",
+      "2C1e"
+    ],
+    "former_test": [
+      "2D9h",
+      "3D4g",
+      "3D6i"
+    ],
+    "development": [
+      "2D0f",
+      "2D3a",
+      "2D7c",
+      "3C4g",
+      "3C8h",
+      "1C8h",
+      "1C8j",
+      "2C6f",
+      "2C8i",
+      "2D0a",
+      "3E0b",
+      "2C2i",
+      "2C5i",
+      "2D4a",
+      "2D5a",
+      "3C6j",
+      "4E0a",
+      "2C8g",
+      "2D0g",
+      "2D4h",
+      "3C6g",
+      "3D4b",
+      "3D4d"
+    ]
+  },
+  "sums": {
+    "test": {
+      "places": 92,
+      "report_1940s": 311,
+      "confirmed": 73,
+      "not_on_todays_map": 78,
+      "not_on_todays_map_remains": 8,
+      "not_on_todays_map_confirmed_and_gone": 57,
+      "not_on_todays_map_no_point": 13
+    },
+    "former_test": {
+      "places": 19,
+      "report_1940s": 210,
+      "confirmed": 10,
+      "not_on_todays_map": 18,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 8,
+      "not_on_todays_map_no_point": 9
+    },
+    "development": {
+      "places": 440,
+      "report_1940s": 2004,
+      "confirmed": 372,
+      "not_on_todays_map": 396,
+      "not_on_todays_map_remains": 50,
+      "not_on_todays_map_confirmed_and_gone": 284,
+      "not_on_todays_map_no_point": 62
+    },
+    "all": {
+      "places": 551,
+      "report_1940s": 2525,
+      "confirmed": 455,
+      "not_on_todays_map": 492,
+      "not_on_todays_map_remains": 59,
+      "not_on_todays_map_confirmed_and_gone": 349,
+      "not_on_todays_map_no_point": 84
+    }
+  },
+  "report_2000s": {
+    "points": 1400,
+    "with_water_on_todays_map": 831
+  },
+  "by_land_cover_today": {
+    "Åker": {
+      "places": 293,
+      "confirmed": 245
+    },
+    "Öppen mark": {
+      "places": 130,
+      "confirmed": 106
+    },
+    "Sjö": {
+      "places": 41,
+      "confirmed": 35
+    },
+    "Barr- och blandskog": {
+      "places": 40,
+      "confirmed": 28
+    },
+    "Lövskog": {
+      "places": 33,
+      "confirmed": 28
+    },
+    "Låg bebyggelse": {
+      "places": 9,
+      "confirmed": 8
+    },
+    "Industri- och handelsbebyggelse": {
+      "places": 5,
+      "confirmed": 5
+    }
+  },
+  "near_sheet_edges": {
+    "within_m": 15,
+    "found": 32,
+    "expected": 89
+  },
+  "sheets": {
+    "1D8h": {
+      "places": 5,
+      "report_1940s": 32,
+      "confirmed": 4,
+      "not_on_todays_map": 4,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 3,
+      "not_on_todays_map_no_point": 1
+    },
+    "1D9g": {
+      "places": 12,
+      "report_1940s": 57,
+      "confirmed": 10,
+      "not_on_todays_map": 11,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 9,
+      "not_on_todays_map_no_point": 2
+    },
+    "2C0h": {
+      "places": 57,
+      "report_1940s": 174,
+      "confirmed": 43,
+      "not_on_todays_map": 45,
+      "not_on_todays_map_remains": 7,
+      "not_on_todays_map_confirmed_and_gone": 30,
+      "not_on_todays_map_no_point": 8
+    },
+    "2C1e": {
+      "places": 18,
+      "report_1940s": 48,
+      "confirmed": 16,
+      "not_on_todays_map": 18,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 15,
+      "not_on_todays_map_no_point": 2
+    },
+    "2D9h": {
+      "places": 10,
+      "report_1940s": 67,
+      "confirmed": 4,
+      "not_on_todays_map": 10,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 4,
+      "not_on_todays_map_no_point": 6
+    },
+    "3D4g": {
+      "places": 2,
+      "report_1940s": 67,
+      "confirmed": 1,
+      "not_on_todays_map": 2,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 1,
+      "not_on_todays_map_no_point": 1
+    },
+    "3D6i": {
+      "places": 7,
+      "report_1940s": 76,
+      "confirmed": 5,
+      "not_on_todays_map": 6,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 3,
+      "not_on_todays_map_no_point": 2
+    },
+    "2D0f": {
+      "places": 40,
+      "report_1940s": 85,
+      "confirmed": 36,
+      "not_on_todays_map": 37,
+      "not_on_todays_map_remains": 3,
+      "not_on_todays_map_confirmed_and_gone": 31,
+      "not_on_todays_map_no_point": 3
+    },
+    "2D3a": {
+      "places": 15,
+      "report_1940s": 77,
+      "confirmed": 12,
+      "not_on_todays_map": 13,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 10,
+      "not_on_todays_map_no_point": 3
+    },
+    "2D7c": {
+      "places": 80,
+      "report_1940s": 232,
+      "confirmed": 80,
+      "not_on_todays_map": 62,
+      "not_on_todays_map_remains": 12,
+      "not_on_todays_map_confirmed_and_gone": 50,
+      "not_on_todays_map_no_point": 0
+    },
+    "3C4g": {
+      "places": 8,
+      "report_1940s": 59,
+      "confirmed": 4,
+      "not_on_todays_map": 7,
+      "not_on_todays_map_remains": 2,
+      "not_on_todays_map_confirmed_and_gone": 1,
+      "not_on_todays_map_no_point": 4
+    },
+    "3C8h": {
+      "places": 1,
+      "report_1940s": 54,
+      "confirmed": 0,
+      "not_on_todays_map": 1,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 1
+    },
+    "1C8h": {
+      "places": 7,
+      "report_1940s": 52,
+      "confirmed": 4,
+      "not_on_todays_map": 7,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 3,
+      "not_on_todays_map_no_point": 3
+    },
+    "1C8j": {
+      "places": 11,
+      "report_1940s": 59,
+      "confirmed": 7,
+      "not_on_todays_map": 11,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 6,
+      "not_on_todays_map_no_point": 4
+    },
+    "2C6f": {
+      "places": 14,
+      "report_1940s": 69,
+      "confirmed": 7,
+      "not_on_todays_map": 13,
+      "not_on_todays_map_remains": 3,
+      "not_on_todays_map_confirmed_and_gone": 4,
+      "not_on_todays_map_no_point": 6
+    },
+    "2C8i": {
+      "places": 82,
+      "report_1940s": 223,
+      "confirmed": 81,
+      "not_on_todays_map": 79,
+      "not_on_todays_map_remains": 10,
+      "not_on_todays_map_confirmed_and_gone": 69,
+      "not_on_todays_map_no_point": 0
+    },
+    "2D0a": {
+      "places": 9,
+      "report_1940s": 91,
+      "confirmed": 7,
+      "not_on_todays_map": 8,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 5,
+      "not_on_todays_map_no_point": 2
+    },
+    "3E0b": {
+      "places": 0,
+      "report_1940s": 17,
+      "confirmed": 0,
+      "not_on_todays_map": 0,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 0
+    },
+    "2C2i": {
+      "places": 17,
+      "report_1940s": 165,
+      "confirmed": 13,
+      "not_on_todays_map": 14,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 9,
+      "not_on_todays_map_no_point": 4
+    },
+    "2C5i": {
+      "places": 41,
+      "report_1940s": 130,
+      "confirmed": 39,
+      "not_on_todays_map": 40,
+      "not_on_todays_map_remains": 3,
+      "not_on_todays_map_confirmed_and_gone": 35,
+      "not_on_todays_map_no_point": 2
+    },
+    "2D4a": {
+      "places": 22,
+      "report_1940s": 61,
+      "confirmed": 18,
+      "not_on_todays_map": 19,
+      "not_on_todays_map_remains": 2,
+      "not_on_todays_map_confirmed_and_gone": 13,
+      "not_on_todays_map_no_point": 4
+    },
+    "2D5a": {
+      "places": 7,
+      "report_1940s": 69,
+      "confirmed": 6,
+      "not_on_todays_map": 5,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 4,
+      "not_on_todays_map_no_point": 1
+    },
+    "3C6j": {
+      "places": 3,
+      "report_1940s": 20,
+      "confirmed": 0,
+      "not_on_todays_map": 3,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 3
+    },
+    "4E0a": {
+      "places": 1,
+      "report_1940s": 40,
+      "confirmed": 0,
+      "not_on_todays_map": 0,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 0
+    },
+    "2C8g": {
+      "places": 46,
+      "report_1940s": 143,
+      "confirmed": 33,
+      "not_on_todays_map": 46,
+      "not_on_todays_map_remains": 10,
+      "not_on_todays_map_confirmed_and_gone": 25,
+      "not_on_todays_map_no_point": 11
+    },
+    "2D0g": {
+      "places": 15,
+      "report_1940s": 37,
+      "confirmed": 9,
+      "not_on_todays_map": 12,
+      "not_on_todays_map_remains": 1,
+      "not_on_todays_map_confirmed_and_gone": 5,
+      "not_on_todays_map_no_point": 6
+    },
+    "2D4h": {
+      "places": 17,
+      "report_1940s": 150,
+      "confirmed": 16,
+      "not_on_todays_map": 15,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 14,
+      "not_on_todays_map_no_point": 1
+    },
+    "3C6g": {
+      "places": 3,
+      "report_1940s": 38,
+      "confirmed": 0,
+      "not_on_todays_map": 3,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 3
+    },
+    "3D4b": {
+      "places": 0,
+      "report_1940s": 66,
+      "confirmed": 0,
+      "not_on_todays_map": 0,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 0
+    },
+    "3D4d": {
+      "places": 1,
+      "report_1940s": 67,
+      "confirmed": 0,
+      "not_on_todays_map": 1,
+      "not_on_todays_map_remains": 0,
+      "not_on_todays_map_confirmed_and_gone": 0,
+      "not_on_todays_map_no_point": 1
+    }
+  }
+}
