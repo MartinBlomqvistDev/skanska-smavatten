@@ -1,4 +1,4 @@
-# Model 3: results of the cross-validation
+# Model 3: results
 
 Run on 2026-12-23 for issue #47, following [model_protocol_v3.md](model_protocol_v3.md) with `config/model_v3.yaml`. No rule changed after training started. Training: `pipeline/22_train_periods.py`. Comparison: `pipeline/24_compare_periods.py`, merged before any result of model C had been read. All figures are in [model3/comparison.json](model3/comparison.json).
 
@@ -85,11 +85,33 @@ Training on later photographs could have shifted C towards waters that still exi
 - C saw about half as many chips from the 1940s photographs as A did. Its recall there is two percentage points lower and its precision three points higher. The protocol cannot say which part of this comes from the chips.
 - Precision is a lower bound, since a detection without a report point may be a small water that the report does not have.
 
+## Test sheets in Skåne
+
+The final models were scored once on the test sheets, on 2026-12-23. C was trained on all 23 development sheets with each of the three seeds, and A likewise. Every model used the threshold chosen in the cross-validation, 0.15. The results of model 2 on these sheets were known when the protocol was written, so this is not an independent test. It does not change the selection.
+
+C does not score below A in the 1940s photographs or in the later ones. The four test sheets, as means over the seeds:
+
+| Photographs | Sheets | Macro F1, A | Macro F1, C | Precision, A | Precision, C | Recall, A | Recall, C |
+|---|---|---|---|---|---|---|---|
+| 1940s | 4 | 0.443 | 0.458 | 40 % | 43 % | 63 % | 61 % |
+| 1998 to 2002 | 4 | 0.213 | 0.264 | 28 % | 44 % | 21 % | 23 % |
+| 1985 | 2 | 0.194 | 0.203 | 19 % | 36 % | 17 % | 13 % |
+
+The three former test sheets have more woodland and are reported apart. There C scores below A in the 1940s photographs and in those from 1998 to 2002:
+
+| Photographs | Sheets | Macro F1, A | Macro F1, C | Precision, A | Precision, C | Recall, A | Recall, C |
+|---|---|---|---|---|---|---|---|
+| 1940s | 3 | 0.263 | 0.219 | 24 % | 22 % | 29 % | 21 % |
+| 1998 to 2002 | 3 | 0.159 | 0.143 | 18 % | 24 % | 12 % | 10 % |
+| 1985 | 3 | 0.129 | 0.144 | 11 % | 18 % | 14 % | 12 % |
+
+Step: `pipeline/25_test_skane.py`. All figures are in [model3/test_skane.json](model3/test_skane.json).
+
 ## Next
 
-C is trained on all 23 development sheets with each of the three seeds, and A with the two seeds it lacks. Both are then scored on the test sheets in Skåne. After that comes the test in Halland, which is run once (issue #48).
+The test in Halland is not run yet (issue #48).
 
-## Each sheet
+## Each sheet in the cross-validation
 
 Means over the three seeds. Detections and found points are rounded to whole numbers.
 
@@ -165,3 +187,29 @@ Photographs from 1985:
 | 3D4d | 39 | 32 | 19 | 4 | 3 | 0.11 | 0.10 |
 | 3E0b | 5 | 11 | 5 | 0 | 0 | 0.00 | 0.00 |
 | 4E0a | 24 | 3 | 3 | 1 | 2 | 0.10 | 0.14 |
+
+## Each test sheet and seed
+
+The seeds are 20261211, 20261212 and 20261213. The first four sheets are the test sheets, the last three the former ones.
+
+| Sheet | Photographs | Report points | F1, A, by seed | F1, C, by seed |
+|---|---|---|---|---|
+| 1D8h | 1940s | 32 | 0.45, 0.37, 0.41 | 0.43, 0.46, 0.45 |
+| 1D8h | 1998 to 2002 | 15 | 0.23, 0.23, 0.20 | 0.36, 0.36, 0.30 |
+| 1D8h | 1985 | 19 | 0.20, 0.25, 0.30 | 0.22, 0.21, 0.31 |
+| 1D9g | 1940s | 57 | 0.39, 0.38, 0.37 | 0.39, 0.42, 0.40 |
+| 1D9g | 1998 to 2002 | 42 | 0.22, 0.24, 0.26 | 0.27, 0.25, 0.22 |
+| 1D9g | 1985 | 36 | 0.16, 0.12, 0.13 | 0.16, 0.18, 0.14 |
+| 2C0h | 1940s | 174 | 0.59, 0.58, 0.60 | 0.59, 0.58, 0.58 |
+| 2C0h | 1998 to 2002 | 131 | 0.25, 0.29, 0.27 | 0.32, 0.36, 0.35 |
+| 2C1e | 1940s | 48 | 0.37, 0.39, 0.42 | 0.39, 0.40, 0.38 |
+| 2C1e | 1998 to 2002 | 16 | 0.10, 0.15, 0.11 | 0.13, 0.12, 0.12 |
+| 2D9h | 1940s | 67 | 0.24, 0.27, 0.29 | 0.23, 0.22, 0.23 |
+| 2D9h | 1998 to 2002 | 30 | 0.18, 0.29, 0.22 | 0.20, 0.27, 0.20 |
+| 2D9h | 1985 | 29 | 0.23, 0.19, 0.23 | 0.27, 0.26, 0.25 |
+| 3D4g | 1940s | 67 | 0.27, 0.28, 0.24 | 0.20, 0.21, 0.28 |
+| 3D4g | 1998 to 2002 | 38 | 0.14, 0.13, 0.17 | 0.09, 0.08, 0.12 |
+| 3D4g | 1985 | 28 | 0.08, 0.07, 0.08 | 0.17, 0.09, 0.10 |
+| 3D6i | 1940s | 76 | 0.27, 0.25, 0.27 | 0.21, 0.17, 0.22 |
+| 3D6i | 1998 to 2002 | 46 | 0.07, 0.14, 0.09 | 0.12, 0.11, 0.12 |
+| 3D6i | 1985 | 28 | 0.07, 0.09, 0.11 | 0.09, 0.04, 0.04 |
