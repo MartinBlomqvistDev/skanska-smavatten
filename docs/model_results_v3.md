@@ -107,9 +107,9 @@ The three former test sheets have more woodland and are reported apart. There C 
 
 Step: `pipeline/25_test_skane.py`. All figures are in [model3/test_skane.json](model3/test_skane.json).
 
-## Next
+## Halland
 
-The test in Halland is not run yet (issue #48).
+The test in Halland was not run, although the protocol planned it. The project ends with a map of Skåne from the 1940s. The test uses photographs from 1996 and counts per sheet without positions, so it would not have shown how good that map is. No model was run on the Halland photographs before this decision.
 
 ## Each sheet in the cross-validation
 
