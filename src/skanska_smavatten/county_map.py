@@ -6,14 +6,18 @@ cross-validation models that had not seen the sheet.
 """
 
 import csv
+import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+import shapely
 import torch
 from affine import Affine
 from scipy.spatial import cKDTree
 from torch import nn
+
+from skanska_smavatten.landcover import gpkg_wkb, water_polygons
 
 
 class MeanOfModels(nn.Module):
@@ -61,3 +65,37 @@ def without_repeats(places: np.ndarray, scores: np.ndarray, min_distance: float)
         if keep[i]:
             keep[[j for j in near[i] if j != i]] = False
     return keep
+
+
+def classes_at(places: np.ndarray, gpkg: Path) -> list[str | None]:
+    """Today's land cover class at each place, from Topografi 10's mark layer; None outside Skåne.
+
+    Args:
+        places: (n, 2) SWEREF 99 TM easting and northing.
+        gpkg: The mark layer GeoPackage, such as mark_ln12.gpkg.
+    """
+    query = (
+        "SELECT m.objekttyp, m.geom FROM mark AS m JOIN rtree_mark_geom AS r ON m.fid = r.id "
+        "WHERE r.minx <= ? AND r.maxx >= ? AND r.miny <= ? AND r.maxy >= ?"
+    )
+    found: list[str | None] = []
+    with sqlite3.connect(gpkg) as con:
+        for east, north in places.tolist():
+            rows = con.execute(query, (east, east, north, north))
+            found.append(
+                next(
+                    (kind for kind, blob in rows if shapely.intersects_xy(shapely.from_wkb(gpkg_wkb(blob)), east, north)),
+                    None,
+                )
+            )
+    return found
+
+
+def near_water(places: np.ndarray, gpkg: Path, distance: float) -> np.ndarray:
+    """Which places have water on today's map within a distance in metres, from the mark layer."""
+    near = np.zeros(len(places), dtype=bool)
+    for i, (east, north) in enumerate(places.tolist()):
+        box = (east - distance, north - distance, east + distance, north + distance)
+        point = shapely.Point(east, north)
+        near[i] = any(shapely.dwithin(water, point, distance) for water in water_polygons(gpkg, box))
+    return near

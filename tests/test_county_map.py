@@ -1,12 +1,15 @@
+import sqlite3
+import struct
 from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 import torch
 from affine import Affine
 from torch import nn
 
-from skanska_smavatten.county_map import MeanOfModels, positions, read_sheets, without_repeats
+from skanska_smavatten.county_map import MeanOfModels, classes_at, near_water, positions, read_sheets, without_repeats
 from skanska_smavatten.model import UNet, predict_sheet
 from skanska_smavatten.sheets import SheetData
 
@@ -58,3 +61,34 @@ def test_the_sheets_cover_skane() -> None:
     assert sum(sheets.values()) == pytest.approx(11350, abs=5)
     assert max(sheets.values()) <= 25.0
     assert {"1D8h", "1D9g", "2C0h", "2C1e", "2D0f"} <= set(sheets)
+
+
+@pytest.fixture
+def mark_layer(tmp_path: Path) -> Path:
+    """A field with a lake in its north-east corner, and the sea to the west."""
+    features = [
+        (shapely.box(100, 0, 200, 100) - shapely.box(190, 90, 200, 100), "Åker", 2642),
+        (shapely.box(190, 90, 200, 100), "Sjö", 2632),
+        (shapely.box(0, 0, 100, 100), "Hav", 2631),
+    ]
+    path = tmp_path / "mark.gpkg"
+    with sqlite3.connect(path) as con:
+        con.execute("CREATE TABLE mark (fid INTEGER PRIMARY KEY, geom BLOB, objekttypnr INTEGER, objekttyp TEXT)")
+        con.execute("CREATE VIRTUAL TABLE rtree_mark_geom USING rtree(id, minx, maxx, miny, maxy)")
+        for fid, (geometry, kind, number) in enumerate(features, start=1):
+            blob = b"GP" + bytes([0, 1]) + struct.pack("<i", 3006) + shapely.to_wkb(geometry)
+            con.execute("INSERT INTO mark VALUES (?, ?, ?, ?)", (fid, blob, number, kind))
+            west, south, east, north = shapely.bounds(geometry)
+            con.execute("INSERT INTO rtree_mark_geom VALUES (?, ?, ?, ?, ?)", (fid, west, east, south, north))
+    return path
+
+
+def test_classes_at_reads_the_polygon_and_not_its_box(mark_layer: Path) -> None:
+    places = np.array([[150.0, 50.0], [195.0, 95.0], [50.0, 50.0], [500.0, 50.0]])
+    assert classes_at(places, mark_layer) == ["Åker", "Sjö", "Hav", None]
+
+
+def test_near_water_measures_the_distance_to_the_water(mark_layer: Path) -> None:
+    places = np.array([[160.0, 95.0], [145.0, 95.0], [195.0, 95.0], [165.0, 65.0]])
+    assert near_water(places, mark_layer, 40).tolist() == [True, False, True, True]
+    assert near_water(places, mark_layer, 30).tolist() == [True, False, True, False]
