@@ -1,0 +1,6 @@
+# The map of small waters in the 1940s photographs of all of Skåne (pipeline/28_search_county.py).
+# The rule was fixed on the development sheets, before the final models were run on the test sheets.
+model_config: config/model_v3.yaml   # the final models A and C, three seeds each
+sheets: config/skane_sheets.csv      # every 5 x 5 km sheet with land in Skåne, from Topografi 10
+threshold: 0.25                      # on the mean of the six heatmaps
+min_distance_m: 15                   # between two places

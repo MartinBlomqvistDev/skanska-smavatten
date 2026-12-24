@@ -282,6 +282,20 @@ def model_results(model: str, rows: list[dict], cfg: dict, base: dict, draws: np
     return result, {period: np.mean(list(values.values()), axis=0) for period, values in f1.items()}
 
 
+def final_run_directory(root: Path, model: str, seed: int, first_seed: int) -> Path:
+    """Where step 06 or step 22 puts a final model.
+
+    Args:
+        root: out/model2 for model A, out/model3 for model C.
+        model: A or C.
+        seed: Training seed.
+        first_seed: The seed of protocol 2, whose runs of A lie directly under the root.
+    """
+    if model == "C":
+        return root / "C" / str(seed) / "final"
+    return (root if seed == first_seed else root / "seeds" / str(seed)) / "A" / "final"
+
+
 def final_model(run_dir: Path, model: str, base: dict, seed: int) -> Path:
     """The weights of a finished final model, after checking its run.json.
 
