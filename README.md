@@ -21,7 +21,7 @@ The machine count uses Lund University's 1940s aerial photographs of Skåne, so 
 
 ![7,437 places on a map of Skåne, coloured by whether today's map shows water within 50 m](docs/img/county_map.png)
 
-The map marks 7,437 places in Skåne where the models see a small water in the 1940s photographs. For 6,607 of them, today's map shows no water within 50 m. The places can be opened and zoomed in [results/small_waters_1940s.geojson](results/small_waters_1940s.geojson).
+The map marks 7,437 places in Skåne where the models see a small water in the 1940s photographs. For 6,607 of them, today's map shows no water within 50 m. On the [map page](https://martinblomqvistdev.github.io/skanska-smavatten/), in Swedish, you can search for a village or a farm and see the places around it. The data are in [results/small_waters_1940s.geojson](results/small_waters_1940s.geojson).
 
 On the four test sheets, 73 of 92 places lie on a small water in the report (79 %). The map is far from complete: it holds about one in five of the report's 1940s small waters, and few in woodland. How it was made, how it was checked and what it cannot say is in [docs/county_map.md](docs/county_map.md).
 
@@ -226,6 +226,15 @@ uv run python pipeline/31_draw_county_map.py --out docs/img/county_map.png
 
 The photographs are 151 archives, about 12 GB. Step 28 needs the six final models and the held-out heatmaps of the cross-validation. It takes about 12 seconds a sheet on a Mac Studio M1, and there are 536 sheets. Step 29 adds today's land cover from Topografi 10 and writes the map to `out/county_map/`. Step 30 compares it with the report, and step 31 draws the figure. The files in `results/` and `docs/county_map/` are copies of the output.
 
+Write the data files of the [map page](https://martinblomqvistdev.github.io/skanska-smavatten/) and open the page locally:
+
+```sh
+uv run python pipeline/32_build_map_page.py
+uv run python -m http.server --directory site
+```
+
+Step 32 reads the map in `results/` and the place names in Topografi 10's text layer (`data/topografi10/text/text_ln12.gpkg`). It writes `site/places.json` and `site/names.json`. GitHub Actions publishes `site/` to GitHub Pages when it changes on `main`.
+
 | Path | Contents |
 |---|---|
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
@@ -242,7 +251,9 @@ The photographs are 151 archives, about 12 GB. Step 28 needs the six final model
 | `src/skanska_smavatten/crop.py` | The fixed rule that picks the window in the figure at the top |
 | `src/skanska_smavatten/landcover.py` | Forest and water today, and buildings, from Topografi 10 |
 | `results/` | The map of small waters in the 1940s, as GeoJSON and CSV |
+| `site/` | The map page: HTML, CSS and JavaScript with Leaflet, and its data files |
 | `src/skanska_smavatten/county_map.py` | The mean of the six final models, places in SWEREF 99 TM and today's land cover at each place |
+| `src/skanska_smavatten/place_names.py` | Towns, villages and farms from Topografi 10's text layer, for the search on the map page |
 | `src/skanska_smavatten/orthophoto.py` | Today's orthophoto, read over a window from Lantmäteriet's image catalogue |
 | `src/skanska_smavatten/later_photos.py` | The later orthophotos: item choice, reading, resampling and checks |
 | `src/skanska_smavatten/later_scoring.py` | Measures, expected values and reading rules of the test on later photographs |
@@ -254,12 +265,12 @@ The photographs are 151 archives, about 12 GB. Step 28 needs the six final model
 | `config/` | Baseline thresholds, model settings and splits, the rules and rater instruction of the visibility check, the settings of the test on later photographs, the settings of the third model, the settings and sheets of the map of Skåne, the report's table A.3 and the county's counts in Halland |
 | `docs/` | Protocols (each written before its run), results, the description of the map, the ratings of the visibility check in `docs/visibility/`, the estimates of the test on later photographs in `docs/later_photos/` and the figures in `docs/img/` |
 
-Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). The map in `results/` is committed, and in `docs/` the figures, the ratings of the visibility check and the results as numbers. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
+Imagery, the report PDF and all outputs stay outside the repository (`data/`, `out/`). The map in `results/` and the map page's data in `site/` are committed, and in `docs/` the figures, the ratings of the visibility check and the results as numbers. Lantmäteriet lifted all restrictions on the use and distribution of the 1940s photographs in 2014. Lantmäteriet's orthophotos and terrain model stay on local machines. The one crop published from them is the orthophoto in the figure at the top, under CC BY 4.0: fields and a woodland edge, with no building on today's map. Each figure prints its credit.
 
 ## Sources
 
 - Aerial photographs of Skåne, 1938-1947, 1 m per pixel. Production: Lantmäteriet. Scanning, rectifying and Internet distribution: GIS Centre, Lund University. https://www.gis.lu.se/gis-centre/geographical-data/skane-above-aerial-photographs-1940s-internet
-- Topografi 10 Nedladdning, vektor: land cover (mark) and building (byggnadsverk) layers for Skåne county, downloaded 2026-12-11. © Lantmäteriet, CC BY 4.0. Processed here into each sheet's forest share today, the building check of step 14, and the land cover and water today at each place on the map. https://geotorget.lantmateriet.se/geodataprodukter/topografi-10-nedladdning-vektor
+- Topografi 10 Nedladdning, vektor: land cover (mark), building (byggnadsverk) and text layers for Skåne county, downloaded 2026-12-11. © Lantmäteriet, CC BY 4.0. Processed here into each sheet's forest share today, the building check of step 14, the land cover and water today at each place on the map, and the place names on the map page. https://geotorget.lantmateriet.se/geodataprodukter/topografi-10-nedladdning-vektor
 - Andersson J., von Barth P., Månsson J. and Broström A. (2005). *Skånska småvatten nu och då: förändringsinventering med hjälp av flygbilder från 1940-, 1980- och 2000-talet.* Länsstyrelsen i Skåne län. ISBN 91-85363-80-4. https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf
 - Markhöjdmodell Nedladdning, terrain model on a 1 m grid. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/markhojdmodell-nedladdning-api
 - Ortofoto Nedladdning, orthophoto of April 2026 at 0.16 m (item o61475_3875_25_mr26), read 2026-12-19 and resampled to 0.5 m. © Lantmäteriet, CC BY 4.0. https://geotorget.lantmateriet.se/geodataprodukter/ortofoto-nedladdning-api
@@ -269,4 +280,4 @@ Imagery, the report PDF and all outputs stay outside the repository (`data/`, `o
 
 ## License
 
-Code: MIT, see [LICENSE](LICENSE). The map in `results/`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The photographs and the report keep their own terms.
+Code: MIT, see [LICENSE](LICENSE). The map in `results/` and `site/places.json`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The place names in `site/names.json`: © Lantmäteriet, processed, CC BY 4.0. The font in `site/fonts/`: [SIL Open Font License](site/fonts/OFL.txt). The photographs and the report keep their own terms.
