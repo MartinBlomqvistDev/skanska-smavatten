@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Skånes småvatten på 1940-talet</title>
+    <meta name="description" content="Leta upp din by eller gård och se var det troligen låg märgelgravar, dammar och torvhålor på 1940-talet. 7 437 platser i Skåne.">
+    <link rel="canonical" href="https://martinblomqvistdev.github.io/skanska-smavatten/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="sv_SE">
+    <meta property="og:url" content="https://martinblomqvistdev.github.io/skanska-smavatten/">
+    <meta property="og:title" content="Skånes småvatten på 1940-talet">
+    <meta property="og:description" content="Leta upp din by eller gård och se var det troligen låg märgelgravar, dammar och torvhålor på 1940-talet.">
+    <meta property="og:image" content="https://martinblomqvistdev.github.io/skanska-smavatten/preview.jpg">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="672">
+    <meta property="og:image:alt" content="Karta över Skåne med 7 437 punkter. De flesta ligger i jordbruksbygden mellan Ängelholm, Eslöv och Ystad.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='white' stroke='%230067c0' stroke-width='4'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script src="map.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Skånes småvatten på 1940-talet</h1>
+      <p class="intro">Varje punkt är en plats där det troligen låg en märgelgrav, en damm eller en torvhåla.</p>
+      <form id="search" role="search">
+        <label for="place">Sök by, gård eller stad</label>
+        <input id="place" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="matches" aria-autocomplete="list">
+        <ul id="matches" role="listbox" aria-label="Träffar" hidden></ul>
+      </form>
+      <p id="answer" role="status"></p>
+    </header>
+
+    <main id="map" aria-label="Karta över Skåne med platserna"></main>
+
+    <footer>
+      <ul class="legend">
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="dry" cx="8" cy="8" r="6"/></svg>Inget vatten på dagens karta (6 607)</li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="wet" cx="8" cy="8" r="5"/></svg>Vatten på dagens karta (830)</li>
+      </ul>
+      <p>Kartan har ungefär vart femte småvatten och få i skog. En tom yta betyder inte att det var torrt.</p>
+      <button id="open-about" type="button">Om kartan</button>
+    </footer>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <h2 id="about-title" tabindex="-1" autofocus>Om kartan</h2>
+      <p>Platserna kommer från datormodeller som har letat småvatten i flygbilder av Skåne från 1938 till 1947. Modellerna har lärt sig av rapporten <cite>Skånska småvatten nu och då</cite>, där Länsstyrelsen i Skåne räknade småvatten för hand på 30 kartblad.</p>
+      <h3>Hur säkra är platserna?</h3>
+      <p>På fyra kartblad i jordbruksbygd, som modellerna inte har tränats på, ligger 73 av 92 platser på ett småvatten i rapporten. På tre kartblad med mer skog är det 10 av 19. Resten kan vara småvatten som rapporten saknar, eller något annat, till exempel en träddunge eller ett hus.</p>
+      <h3>Är vattnet borta?</h3>
+      <p>Det går inte att se på punktens färg. Den visar om det finns vatten inom 50 meter på dagens karta. Den kartan saknar många småvatten. På rapportens 30 kartblad går det att kontrollera: av platserna utan vatten på dagens karta var ungefär sju av tio borta i länsstyrelsens räkning från 2000-talet.</p>
+      <h3>Varför fanns de?</h3>
+      <p>De flesta småvatten som människor har grävt är gamla märgelgravar. På 1800-talet och i början av 1900-talet togs näringsrik lera upp ur åkrarna. Hålen fylldes med regn. När jordbruket effektiviserades jämnades många av dem ut, enligt rapporten.</p>
+      <h3>Källor</h3>
+      <ul>
+        <li>Flygbilder 1938 till 1947: Lantmäteriet och GIS-centrum vid Lunds universitet</li>
+        <li><a href="https://www.lansstyrelsen.se/download/18.68fbc90d193243b379e48965/1732527263807/Sk%C3%A5nska%20sm%C3%A5vatten%20nu%20och%20d%C3%A5.pdf">Skånska småvatten nu och då</a>, Länsstyrelsen i Skåne län, 2005</li>
+        <li>Dagens vatten och ortnamn: Topografi 10 Nedladdning, vektor, © Lantmäteriet, bearbetad, CC BY 4.0</li>
+        <li>Bakgrundskarta: © OpenStreetMaps bidragsgivare</li>
+      </ul>
+      <p>Platserna är fria att använda med källan "Skånska småvatten, Martin Blomqvist" (CC BY 4.0). <a href="https://github.com/MartinBlomqvistDev/skanska-smavatten">Data, kod och metod finns på GitHub.</a></p>
+      <p>Sidan har inga kakor och ingen besöksstatistik. Kartbilden hämtas från OpenStreetMap och kartprogrammet från unpkg, som då ser din IP-adress.</p>
+      <button id="close-about" type="button">Stäng</button>
+    </dialog>
+    <noscript><p>Kartan kräver JavaScript. Platserna finns också som <a href="https://github.com/MartinBlomqvistDev/skanska-smavatten/blob/main/results/small_waters_1940s.csv">tabell på GitHub</a>.</p></noscript>
+  </body>
+</html>
