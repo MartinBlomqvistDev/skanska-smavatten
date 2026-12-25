@@ -4,7 +4,7 @@ The map marks 7,437 places in Skåne where the models see a small water in the a
 
 ![The 7,437 places on a map of Skåne, coloured by whether today's map shows water within 50 m](img/county_map.png)
 
-The places are in [results/small_waters_1940s.geojson](../results/small_waters_1940s.geojson), which GitHub shows as a map that can be zoomed. The same places with SWEREF 99 TM coordinates are in [results/small_waters_1940s.csv](../results/small_waters_1940s.csv).
+The [map page](https://martinblomqvistdev.github.io/skanska-smavatten/), in Swedish, has a search for towns, villages and farms. The places are in [results/small_waters_1940s.geojson](../results/small_waters_1940s.geojson), which GitHub also shows as a map. The same places with SWEREF 99 TM coordinates are in [results/small_waters_1940s.csv](../results/small_waters_1940s.csv).
 
 ## Before using it
 
@@ -72,7 +72,7 @@ About seven in ten are therefore small waters that the report shows as gone. Out
 
 ## Steps
 
-`pipeline/28_search_county.py` searches the photographs, `pipeline/29_county_map.py` puts the places together, `pipeline/30_check_county_map.py` makes the comparison with the report, and `pipeline/31_draw_county_map.py` draws the figure. The figures in this document are in [county_map/summary.json](county_map/summary.json) and [county_map/check.json](county_map/check.json).
+`pipeline/28_search_county.py` searches the photographs, `pipeline/29_county_map.py` puts the places together, `pipeline/30_check_county_map.py` makes the comparison with the report, and `pipeline/31_draw_county_map.py` draws the figure. `pipeline/32_build_map_page.py` writes the data files of the map page. The figures in this document are in [county_map/summary.json](county_map/summary.json) and [county_map/check.json](county_map/check.json).
 
 ## Terms
 
