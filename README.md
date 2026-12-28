@@ -3,15 +3,15 @@
 [![tests](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml/badge.svg)](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in Länsstyrelsen i Skåne's 2005 report. Both models are U-Nets that predict a heatmap of small-water centres. On four test sheets of open farmland, the second model finds 201 of the report's 311 points; its macro F1 is 0.449. The first model scores about the same there, at 0.441. A rule-based baseline finds 44 points, with a macro F1 of 0.108. On the three former test sheets, which have more forest, the second model finds 60 of 210. Those sheets are no longer independent and are reported apart.
+This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in a 2005 report, *Skånska småvatten nu och då*. A researcher and three students at Lund University made the count. Länsstyrelsen i Skåne, the county administrative board, published the report. Both models are U-Nets that predict a heatmap of small-water centres. On four test sheets of open farmland, the second model finds 201 of the report's 311 points; its macro F1 is 0.449. The first model scores about the same there, at 0.441. A rule-based baseline finds 44 points, with a macro F1 of 0.108. On the three former test sheets, which have more forest, the second model finds 60 of 210. Those sheets are no longer independent and are reported apart.
 
 ![A window of test sheet 2C0h in the 1940s photograph and in today's orthophoto, with the report's 1940s points and model 2's detections](docs/img/then_and_now.png)
 
 *An 800 × 800 m window of test sheet 2C0h, near Alstad, in the 1940s photograph and in Lantmäteriet's orthophoto from April 2026. The circles are the report's 1940s small waters; model 2 found 5 of the 7. None of the seven has a 2000s point in the report. All five detections in the window lie on report points. Across the four test sheets, 299 of model 2's 500 detections were not matched to one. The window was chosen by a fixed rule, described in [docs/model_results_v2.md](docs/model_results_v2.md).*
 
-Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. Länsstyrelsen i Skåne's 2005 report on them describes two functions: they keep up biological diversity by giving plants and animals places to live, feed and spread, and they remove nitrogen from the water that runs through them. Its introduction also describes how small waters and wetlands in southern Sweden were ditched and drained to gain arable land as large-scale farming grew.
+Small waters are the marl pits, ponds, peat holes and wildlife ponds scattered through Skåne's farmland. The 2005 report says they support biodiversity by giving plants and animals places to live, feed and spread. It also says they remove nitrogen from the water that runs through them. The report's introduction describes how small waters and wetlands in southern Sweden disappeared through ditching and drainage to gain arable land as large-scale farming grew.
 
-The report counted every small water by hand in thirty map sheets of 5 × 5 km, the squares of the economic map grid (*rutor* in the report). Across them, its table A.3 shows the count falling from 2,529 in the 1940s to 1,143 in the 1980s, then rising to 1,400 by the 2000s.
+The report counted the small waters by hand in thirty map sheets of 5 × 5 km, the squares of the economic map grid (*rutor* in the report). Across them, its table A.3 shows the count falling from 2,529 in the 1940s to 1,143 in the 1980s, then rising to 1,400 by the 2000s.
 
 The total area of the small waters did not follow the count. The report gives 340 ha in the 1940s, 309 ha in the 1980s and 372 ha in the 2000s. The loss sits in the smallest size class, which went from 2,180 waters to 826 and then 933. Many small waters disappeared, and fewer but larger ones came back.
 
@@ -40,7 +40,7 @@ On the four test sheets, 73 of 92 places lie on a small water in the report (79 
 
 ## Reference data
 
-Länsstyrelsen's report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped every small water in its sheets from aerial photographs of the 1940s, 1980s and 2000s. Its table A.3 gives the counts and areas per sheet. Its figure A.1 draws each small water as a symbol in a map panel per sheet.
+The report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped the small waters in its sheets from aerial photographs of the 1940s, 1980s and 2000s. Table A.3 gives the counts and areas per sheet. In figure A.1, each sheet has a map panel with a symbol for every small water the report mapped.
 
 The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 25 of the 30 sheets, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
 
