@@ -1,4 +1,4 @@
-"""Comparison of detections with Länsstyrelsen i Skåne's 2005 reference.
+"""Comparison of detections with the reference of Andersson et al. (2005).
 
 Sheet level: count and area against table A.3. Point level: reference points (figure A.1,
 shifted by the frozen offset) matched to detections within a radius. The ceiling is the number

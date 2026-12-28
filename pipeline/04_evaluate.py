@@ -1,4 +1,4 @@
-"""Compares baseline detections on economic map sheets with Länsstyrelsen i Skåne's 2005 reference.
+"""Compares baseline detections on economic map sheets with the reference of Andersson et al. (2005).
 
 Usage:
     python pipeline/04_evaluate.py 2D9h 3D4g 3D6i

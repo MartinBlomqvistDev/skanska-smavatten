@@ -1,4 +1,4 @@
-"""Extracts small-water positions per epoch from figure A.1 of Länsstyrelsen i Skåne (2005).
+"""Extracts small-water positions per epoch from figure A.1 of Andersson et al. (2005).
 
 The figure draws one 5 x 5 km panel per sheet. Each small water is a marker glyph placed as
 text in the font ESRIDefaultMarker: '#*' for the 1940s, '!(' for the 1980s and '")' for the
