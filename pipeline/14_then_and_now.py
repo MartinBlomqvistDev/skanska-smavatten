@@ -200,7 +200,7 @@ def main() -> None:
         0.012,
         0.015,
         "Left: photograph, Lantmäteriet; scanning, rectifying and distribution: GIS Centre, Lund University.\n"
-        f"Right: {ORTHO_CREDIT}. Report points: Länsstyrelsen i Skåne (2005), figure A.1.",
+        f"Right: {ORTHO_CREDIT}. Report points: Andersson et al. (2005), figure A.2.",
         fontsize=7,
         color=MUTED,
         linespacing=1.5,

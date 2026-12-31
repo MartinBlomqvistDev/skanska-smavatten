@@ -121,7 +121,7 @@ def main() -> None:
         0.01,
         0.01,
         "Photograph: Lantmäteriet; scanning, rectifying and distribution: GIS Centre, Lund University. "
-        "Report points: Länsstyrelsen i Skåne (2005), figure A.1.",
+        "Report points: Andersson et al. (2005), figure A.2.",
         fontsize=7,
         color=MUTED,
     )

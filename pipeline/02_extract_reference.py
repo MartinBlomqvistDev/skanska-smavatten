@@ -1,4 +1,4 @@
-"""Extracts small-water positions per epoch from figure A.1 of Andersson et al. (2005).
+"""Extracts small-water positions per epoch from figure A.2 of Andersson et al. (2005).
 
 Prints the count per sheet and epoch beside table A.3, and how many sheets equal the table in
 all three epochs.
