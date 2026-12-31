@@ -3,7 +3,11 @@
 [![tests](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml/badge.svg)](https://github.com/MartinBlomqvistDev/skanska-smavatten/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in a 2005 report, *Skånska småvatten nu och då*. A researcher and three students at Lund University made the count. Länsstyrelsen i Skåne, the county administrative board, published the report. Both models are U-Nets that predict a heatmap of small-water centres. On four test sheets of open farmland, the second model finds 201 of the report's 311 points; its macro F1 is 0.449. The first model scores about the same there, at 0.441. A rule-based baseline finds 44 points, with a macro F1 of 0.108. On the three former test sheets, which have more forest, the second model finds 60 of 210. Those sheets are no longer independent and are reported apart.
+This project counts small waters by machine in Skåne's 1940s aerial photographs and checks the result point by point against the hand count in a 2005 report, *Skånska småvatten nu och då*. A researcher and three students at Lund University made the count. Länsstyrelsen i Skåne, the county administrative board, published the report.
+
+The project has trained three models, all U-Nets that predict a heatmap of small-water centres. On four test sheets of open farmland, the second model finds 201 of the report's 311 points; its macro F1, the F1 score averaged over the sheets, is 0.449. The first model scores about the same there, at 0.441. A rule-based baseline finds 44 of the 311 points, with a macro F1 of 0.108. The first model was tested on three other sheets, which have more forest. On those, the second model finds 60 of their 210 points. What the first model missed on two of them shaped the rules for the second model, so all three are reported separately.
+
+The third model was trained on photographs from the 1940s, 1985 and 1998 to 2002. In the 1940s photographs of the four test sheets its macro F1 is 0.458, about the same as the second model. These sheets are not an independent test of the third model, since the second model's results on them were known when the rules for the third model were written.
 
 ![A window of test sheet 2C0h in the 1940s photograph and in today's orthophoto, with the report's 1940s points and model 2's detections](docs/img/then_and_now.png)
 
@@ -40,9 +44,9 @@ On the four test sheets, 73 of 92 places lie on a small water in the report (79 
 
 ## Reference data
 
-The report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped the small waters in its sheets from aerial photographs of the 1940s, 1980s and 2000s. Table A.3 gives the counts and areas per sheet. In figure A.1, each sheet has a map panel with a symbol for every small water the report mapped.
+The report *Skånska småvatten nu och då* (Andersson, von Barth, Månsson and Broström, 2005) mapped the small waters in its sheets from aerial photographs of the 1940s, 1980s and 2000s. Table A.3 gives the counts and areas per sheet. In figure A.2, on pages 61 to 65, each sheet has a map panel with a symbol for every small water the report mapped. On pages 63 and 64 its caption reads figure A.1 (continued). The report's figure A1, on page 58, is a different figure: examples of how the photographs were interpreted.
 
-The symbols in figure A.1 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 25 of the 30 sheets, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
+The symbols in figure A.2 are glyphs of a marker font, so their positions can be read from the PDF. [02_extract_reference.py](pipeline/02_extract_reference.py) finds each panel's frame, maps the glyphs to the economic map grid (RT90) and converts them to SWEREF 99 TM. In 25 of the 30 sheets, the extracted counts equal table A.3 for all three epochs. In the other five they differ by one to three symbols at a panel edge.
 
 The printed points sit about 15 m west and 44 m north of the same objects in Lund's photographs. That offset was fixed on one sheet and confirmed on two others. With it applied, the points land on open water, field islands, tree clumps around ponds and dark gaps in woodland.
 
@@ -240,7 +244,7 @@ Step 32 reads the map in `results/` and the place names in Topografi 10's text l
 | `pipeline/` | Numbered pipeline steps; the commands above give the order to run them |
 | `src/skanska_smavatten/geo.py` | Economic map sheet grid (RT90) and transforms to SWEREF 99 TM |
 | `src/skanska_smavatten/imagery.py` | Lund tile index, download and mosaicking |
-| `src/skanska_smavatten/reference.py` | Figure A.1 extraction and the frozen offset |
+| `src/skanska_smavatten/reference.py` | Figure A.2 extraction and the frozen offset |
 | `src/skanska_smavatten/baseline.py` | Rule-based detector |
 | `src/skanska_smavatten/evaluation.py` | Sheet-level and point-level comparison with the report |
 | `src/skanska_smavatten/sheets.py` | Per-sheet image, mask and label points for training |

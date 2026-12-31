@@ -1,6 +1,6 @@
 """Comparison of detections with the reference of Andersson et al. (2005).
 
-Sheet level: count and area against table A.3. Point level: reference points (figure A.1,
+Sheet level: count and area against table A.3. Point level: reference points (figure A.2,
 shifted by the frozen offset) matched to detections within a radius. The ceiling is the number
 of reference points with any dark candidate within the radius, before the filters.
 """
@@ -118,7 +118,7 @@ def measure_offset(raw_ref: np.ndarray, cand: np.ndarray) -> tuple[tuple[float, 
 
 
 def evaluate(sheet: str, baseline_dir: Path, points_csv: Path, table_csv: Path, epoch: str) -> Evaluation:
-    """Compares one sheet's baseline output with table A.3 and the figure A.1 points.
+    """Compares one sheet's baseline output with table A.3 and the figure A.2 points.
 
     Args:
         sheet: Economic map sheet code.
